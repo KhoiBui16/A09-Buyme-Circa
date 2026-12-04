@@ -1,11 +1,13 @@
-"""Streamlit navigation for the audit, checkout and configuration pages."""
+"""Streamlit navigation for CSV audit, payments and configuration."""
 
 import streamlit as st
 
-from src.config import CONFIG_PATH, parse_config
+from starter import parse_config
+
+from src.config import CONFIG_PATH
 from src.ui.audit import render_audit
-from src.ui.checkout import render_checkout
 from src.ui.config import render_config
+from src.ui.payment import render_payment
 
 AUDIT_PAGE = "Bài 1 · Kiểm tra đơn hàng"
 V1_PAGE = "Bài 2 · Thanh toán v1"
@@ -35,7 +37,7 @@ def main() -> None:
     elif page == AUDIT_PAGE:
         render_audit(config.audit)
     else:
-        render_checkout(config.checkout, is_v2=page == V2_PAGE)
+        render_payment(config.payment, is_v2=page == V2_PAGE)
 
 
 if __name__ == "__main__":

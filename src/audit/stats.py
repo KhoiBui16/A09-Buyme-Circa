@@ -5,10 +5,9 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-from src.audit.clean import (
-    REASONS, SOURCE_COLUMNS, CleanOrder, CsvOrder, ExcludedOrder, parse_amount, summarize_revenue,
+from starter import (
+    REASONS, SOURCE_COLUMNS, AuditRules, CleanOrder, CsvOrder, ExcludedOrder, parse_amount, summarize_revenue,
 )
-from src.config import AuditRules
 
 IQR_MULTIPLIER = 1.5
 

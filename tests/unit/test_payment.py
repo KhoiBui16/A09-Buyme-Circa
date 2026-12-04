@@ -1,10 +1,8 @@
-"""Exact checkout examples, validation rules and v1/v2 regression checks."""
+"""Exact payment examples, validation rules and v1/v2 regression checks."""
 
 import pytest
 
-from src import checkout_v2, starter
-from src.checkout import OrderSolver, solve_batch
-from src.checkout_io import read_orders_json
+from starter import OrderSolver, read_orders_json, solve, solve_batch, solve_v2
 
 MAX_AMOUNT = 1000000000
 
@@ -25,41 +23,41 @@ MAX_AMOUNT = 1000000000
     ],
 )
 def test_v1_boundary(subtotal: int, discount: int, shipping: int, total: int) -> None:
-    assert starter.solve({"id": "A", "subtotal": subtotal, "shipping": 30000}) == {
+    assert solve({"id": "A", "subtotal": subtotal, "shipping": 30000}) == {
         "id": "A", "automatic_discount": discount, "voucher_discount": 0, "shipping": shipping, "total": total,
     }
 
 
 def test_v1_discounts_ignore_shipping_and_extra_fields() -> None:
     order = {"id": "A", "subtotal": 580000, "shipping": MAX_AMOUNT, "eligible": 0, "voucher": 999}
-    assert starter.solve(order) == {
+    assert solve(order) == {
         "id": "A", "automatic_discount": 0, "voucher_discount": 0, "shipping": MAX_AMOUNT, "total": 1000580000,
     }
 
 
-@pytest.mark.parametrize("solve", [starter.solve, checkout_v2.solve], ids=["v1", "v2"])
+@pytest.mark.parametrize("solver", [solve, solve_v2], ids=["v1", "v2"])
 @pytest.mark.parametrize("field", ["subtotal", "shipping"])
 @pytest.mark.parametrize("invalid", [True, False, "0", None, 0.0, 0.5, -1, MAX_AMOUNT + 1, [], {}])
-def test_reject_invalid_money(solve: OrderSolver, field: str, invalid: object) -> None:
+def test_reject_invalid_money(solver: OrderSolver, field: str, invalid: object) -> None:
     order = {"id": "BAD", "subtotal": 0, "shipping": 0, "eligible": 0, field: invalid}
-    assert solve(order) == {"id": "BAD", "error": "INVALID_INPUT"}
+    assert solver(order) == {"id": "BAD", "error": "INVALID_INPUT"}
 
 
 @pytest.mark.parametrize("field", ["id", "subtotal", "shipping"])
 def test_v1_rejects_missing_required_fields(field: str) -> None:
     order = {"id": "A", "subtotal": 0, "shipping": 0}
     del order[field]
-    assert starter.solve(order) == {"id": order.get("id"), "error": "INVALID_INPUT"}
+    assert solve(order) == {"id": order.get("id"), "error": "INVALID_INPUT"}
 
 
 @pytest.mark.parametrize("invalid", [True, "0", None, 0.0, -1, 580002])
 def test_v2_rejects_invalid_eligible(invalid: object) -> None:
     order = {"id": "BAD", "subtotal": 580001, "shipping": 0, "eligible": invalid}
-    assert checkout_v2.solve(order) == {"id": "BAD", "error": "INVALID_INPUT"}
+    assert solve_v2(order) == {"id": "BAD", "error": "INVALID_INPUT"}
 
 
 def test_v2_requires_eligible() -> None:
-    assert checkout_v2.solve({"id": "A", "subtotal": 0, "shipping": 0}) == {
+    assert solve_v2({"id": "A", "subtotal": 0, "shipping": 0}) == {
         "id": "A", "error": "INVALID_INPUT",
     }
 
@@ -77,7 +75,7 @@ def test_v2_requires_eligible() -> None:
 def test_v2_eligible_and_subtotal_control_different_rules(
     subtotal: int, eligible: int, discount: int, shipping: int, total: int
 ) -> None:
-    assert checkout_v2.solve({"id": "A", "subtotal": subtotal, "shipping": 30000, "eligible": eligible}) == {
+    assert solve_v2({"id": "A", "subtotal": subtotal, "shipping": 30000, "eligible": eligible}) == {
         "id": "A", "automatic_discount": discount, "voucher_discount": 0, "shipping": shipping, "total": total,
     }
 
@@ -89,7 +87,7 @@ def test_equal_eligible_preserves_full_v1_response(shipping: int) -> None:
         {"id": str(index), "subtotal": subtotal, "eligible": subtotal, "shipping": shipping}
         for index, subtotal in enumerate(subtotals)
     ]
-    assert solve_batch(orders, checkout_v2.solve) == solve_batch(orders, starter.solve)
+    assert solve_batch(orders, solve_v2) == solve_batch(orders, solve)
 
 
 def test_batch_keeps_order_and_reports_bad_items() -> None:
@@ -97,7 +95,7 @@ def test_batch_keeps_order_and_reports_bad_items() -> None:
     duplicate = {"id": "A", "subtotal": 0, "shipping": 0}
     bad_id = {"id": 7, "subtotal": 0, "shipping": 0}
     good = {"id": "C-ñ", "subtotal": 12, "shipping": 0}
-    assert solve_batch([bad_first, duplicate, bad_id, None, good], starter.solve) == [
+    assert solve_batch([bad_first, duplicate, bad_id, None, good], solve) == [
         {"id": "A", "error": "INVALID_INPUT"},
         {"id": "A", "error": "INVALID_INPUT"},
         {"id": 7, "error": "INVALID_INPUT"},
@@ -113,4 +111,4 @@ def test_json_document_requires_standard_array(invalid: str) -> None:
 
 
 def test_empty_json_batch_and_utf8_bom() -> None:
-    assert solve_batch(read_orders_json("\ufeff[]"), checkout_v2.solve) == []
+    assert solve_batch(read_orders_json("\ufeff[]"), solve_v2) == []

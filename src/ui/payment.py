@@ -1,4 +1,4 @@
-"""Streamlit input and result views shared by checkout v1 and v2."""
+"""Streamlit input and result views for payment v1 and v2."""
 
 from functools import partial
 from pathlib import Path
@@ -6,9 +6,9 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from src.checkout import solve_batch, solve_order
-from src.checkout_io import format_results, read_orders_json
-from src.config import ROOT, CheckoutRules
+from starter import PaymentRules, format_results, read_orders_json, solve, solve_batch, solve_v2
+
+from src.config import ROOT
 from src.ui.tables import input_table, money_column, show_results, show_table
 
 
@@ -17,7 +17,7 @@ def smoke_file(is_v2: bool) -> Path:
     return ROOT / "data" / "smoke" / ("v2.txt" if is_v2 else "v1.json")
 
 
-def render_compatibility(rules: CheckoutRules) -> None:
+def render_compatibility(rules: PaymentRules) -> None:
     """Compare v1 and v2 around the current discount, cap and shipping thresholds."""
     st.subheader("Kiểm tra tương thích với v1")
     st.write("V2 dùng eligible để xét và tính giảm giá. Phí giao hàng và tổng vẫn dựa trên subtotal.")
@@ -40,8 +40,8 @@ def render_compatibility(rules: CheckoutRules) -> None:
             "id": f"R{index}", "subtotal": subtotal, "eligible": subtotal,
             "shipping": min(30000, rules.max_amount),
         }
-        v1 = solve_order(order, use_eligible=False, rules=rules)
-        v2 = solve_order(order, use_eligible=True, rules=rules)
+        v1 = solve(order, rules=rules)
+        v2 = solve_v2(order, rules=rules)
         comparisons.append({
             "subtotal = eligible": subtotal,
             "Giảm v1": v1.get("automatic_discount"),
@@ -61,8 +61,8 @@ def render_compatibility(rules: CheckoutRules) -> None:
     })
 
 
-def render_checkout(rules: CheckoutRules, *, is_v2: bool) -> None:
-    """Run one checkout version with bundled, pasted or uploaded JSON."""
+def render_payment(rules: PaymentRules, *, is_v2: bool) -> None:
+    """Run one payment version with bundled, pasted or uploaded JSON."""
     version = "v2" if is_v2 else "v1"
     base = "eligible" if is_v2 else "subtotal"
     st.header(f"Tính thanh toán {version}")
@@ -80,7 +80,7 @@ def render_checkout(rules: CheckoutRules, *, is_v2: bool) -> None:
         "Nguồn JSON", ("Dữ liệu đề bài", "Dữ liệu smoke", "Dán JSON", "Tải tệp JSON hoặc TXT"),
         horizontal=True, key=f"source_{version}",
     )
-    with st.form(f"checkout_{version}"):
+    with st.form(f"payment_{version}"):
         document, uploaded = None, None
         if mode == "Dán JSON":
             document = st.text_area("Mảng JSON", height=180, key=f"document_{version}")
@@ -103,8 +103,8 @@ def render_checkout(rules: CheckoutRules, *, is_v2: bool) -> None:
                 )
                 document = source.read_text(encoding="utf-8-sig")
             orders = read_orders_json(document)
-            solve = partial(solve_order, use_eligible=is_v2, rules=rules)
-            results = solve_batch(orders, solve)
+            solver = solve_v2 if is_v2 else solve
+            results = solve_batch(orders, partial(solver, rules=rules))
             st.session_state[result_key] = (mode, rules, orders, results)
         except (OSError, ValueError) as exc:
             st.error(f"Không đọc được mảng JSON. {exc}")

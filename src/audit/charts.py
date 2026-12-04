@@ -8,7 +8,8 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
-from src.audit.clean import REASONS, CleanOrder, CsvOrder, ExcludedOrder, summarize_revenue
+from starter import REASONS, CleanOrder, CsvOrder, ExcludedOrder, summarize_revenue
+
 from src.audit.stats import IQR_MULTIPLIER, revenue_distribution
 
 STATUS_LABELS = {

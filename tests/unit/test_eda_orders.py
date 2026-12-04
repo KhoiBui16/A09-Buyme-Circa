@@ -4,10 +4,9 @@ from io import StringIO
 
 import pytest
 
-from src.audit.clean import CleanOrder, audit_orders, parse_amount, summarize_revenue
-from src.audit.csv_io import read_orders_csv
+from starter import AuditRules, CleanOrder, audit_orders, parse_amount, read_orders_csv, summarize_revenue
+
 from src.audit.stats import profile_orders, revenue_distribution
-from src.config import AuditRules
 
 HEADER = "order_id,customer_id,status,amount,currency\n"
 RULES = AuditRules("COMPLETED", 24900)

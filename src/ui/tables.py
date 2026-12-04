@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from pandas.io.formats.style import Styler
 
-from src.checkout import OrderResult
+from starter import OrderResult
 
 RESULT_COLUMNS = ("id", "automatic_discount", "voucher_discount", "shipping", "total", "error")
 

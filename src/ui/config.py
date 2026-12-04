@@ -6,13 +6,13 @@ from functools import partial
 import pandas as pd
 import streamlit as st
 
-from src.audit.clean import audit_orders, summarize_revenue
-from src.audit.csv_io import load_orders_csv
-from src.checkout import solve_batch, solve_order
-from src.checkout_io import read_orders_json
-from src.config import Config, parse_config
+from starter import (
+    Config, audit_orders, load_orders_csv, parse_config, read_orders_json, solve, solve_batch,
+    solve_v2, summarize_revenue,
+)
+
 from src.ui.audit import SMOKE_CSV
-from src.ui.checkout import smoke_file
+from src.ui.payment import smoke_file
 from src.ui.tables import money_column, show_table
 
 
@@ -22,8 +22,8 @@ def show_config_diff(current: Config, candidate: Config) -> None:
         ("audit.accepted_status", current.audit.accepted_status, candidate.audit.accepted_status),
         ("audit.exchange_rate_vnd.USD", current.audit.usd_to_vnd, candidate.audit.usd_to_vnd),
     ]
-    for key, value in asdict(current.checkout).items():
-        pairs.append((f"checkout.{key}", value, getattr(candidate.checkout, key)))
+    for key, value in asdict(current.payment).items():
+        pairs.append((f"checkout.{key}", value, getattr(candidate.payment, key)))
     changes = [(key, str(before), str(after)) for key, before, after in pairs if before != after]
     if not changes:
         st.caption("Các giá trị giống cấu hình đang dùng.")
@@ -46,13 +46,14 @@ def show_audit_preview(current: Config, candidate: Config) -> None:
     ), {"Doanh thu": money_column("Doanh thu")})
 
 
-def show_checkout_preview(current: Config, candidate: Config) -> None:
-    """List smoke orders whose full checkout response changes."""
+def show_payment_preview(current: Config, candidate: Config) -> None:
+    """List smoke orders whose full payment response changes."""
     rows = []
     for is_v2 in (False, True):
         orders = read_orders_json(smoke_file(is_v2).read_text(encoding="utf-8-sig"))
-        before = solve_batch(orders, partial(solve_order, use_eligible=is_v2, rules=current.checkout))
-        after = solve_batch(orders, partial(solve_order, use_eligible=is_v2, rules=candidate.checkout))
+        solver = solve_v2 if is_v2 else solve
+        before = solve_batch(orders, partial(solver, rules=current.payment))
+        after = solve_batch(orders, partial(solver, rules=candidate.payment))
         for old, new in zip(before, after):
             if old != new:
                 rows.append({
@@ -97,4 +98,4 @@ def render_config(document: str, current: Config | None, load_error: str | None)
     if current is not None:
         show_config_diff(current, candidate)
         show_audit_preview(current, candidate)
-        show_checkout_preview(current, candidate)
+        show_payment_preview(current, candidate)

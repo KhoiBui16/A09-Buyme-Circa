@@ -4,11 +4,12 @@ from functools import partial
 
 import pytest
 
-from src.audit.clean import audit_orders, summarize_revenue
-from src.audit.csv_io import load_orders_csv
-from src.checkout import solve_batch, solve_order
-from src.checkout_io import read_orders_json
-from src.config import CONFIG_PATH, ROOT, AuditRules, CheckoutRules, parse_config
+from starter import (
+    DEFAULT_CONFIG, AuditRules, PaymentRules, audit_orders, load_orders_csv, parse_config,
+    read_orders_json, solve_batch, solve_order, summarize_revenue,
+)
+
+from src.config import CONFIG_PATH, ROOT
 
 SMOKE = ROOT / "data" / "smoke"
 DEFAULT_YAML = CONFIG_PATH.read_text(encoding="utf-8")
@@ -17,7 +18,8 @@ DEFAULT_YAML = CONFIG_PATH.read_text(encoding="utf-8")
 def test_shipped_config_matches_the_assignment() -> None:
     config = parse_config(DEFAULT_YAML)
     assert config.audit == AuditRules("COMPLETED", 24900)
-    assert config.checkout == CheckoutRules(1000000000, 580000, 12, 110000, 1170000)
+    assert config.payment == PaymentRules(1000000000, 580000, 12, 110000, 1170000)
+    assert config == DEFAULT_CONFIG
 
 
 @pytest.mark.parametrize("value", ["110_000", '"110000"', "110000.0", "true", "null", "-1", "0x1a", "0123"])
@@ -71,13 +73,13 @@ def test_changed_audit_rate_and_status_change_only_expected_orders() -> None:
         ("v2.txt", True, 3, (110000, 30000, 1089999), (90000, 30000, 1109999)),
     ],
 )
-def test_changed_checkout_config_applies_to_correct_base_and_shipping(
+def test_changed_payment_config_applies_to_correct_base_and_shipping(
     name: str, use_eligible: bool, focus_index: int,
     expected_before: tuple[int, int, int], expected_after: tuple[int, int, int],
 ) -> None:
     orders = read_orders_json((SMOKE / name).read_text(encoding="utf-8"))
-    baseline = parse_config(DEFAULT_YAML).checkout
-    candidate = parse_config(DEFAULT_YAML.replace("110000", "90000").replace("1170000", "1200000")).checkout
+    baseline = parse_config(DEFAULT_YAML).payment
+    candidate = parse_config(DEFAULT_YAML.replace("110000", "90000").replace("1170000", "1200000")).payment
     before = solve_batch(orders, partial(solve_order, use_eligible=use_eligible, rules=baseline))
     after = solve_batch(orders, partial(solve_order, use_eligible=use_eligible, rules=candidate))
     columns = ("automatic_discount", "shipping", "total")
@@ -91,7 +93,7 @@ def test_changed_discount_threshold_percent_and_maximum() -> None:
         DEFAULT_YAML.replace("discount_threshold: 580000", "discount_threshold: 600000")
         .replace("discount_percent: 12", "discount_percent: 10")
         .replace("max_amount: 1000000000", "max_amount: 2000000")
-    ).checkout
+    ).payment
 
     solve = partial(solve_order, use_eligible=False, rules=candidate)
     assert solve({"id": "threshold", "subtotal": 600000, "shipping": 0})["automatic_discount"] == 0

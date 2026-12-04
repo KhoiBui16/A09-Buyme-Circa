@@ -4,12 +4,12 @@ from functools import partial
 
 import pytest
 
-from src.audit.clean import audit_orders, summarize_revenue
-from src.audit.csv_io import load_orders_csv
+from starter import (
+    DEFAULT_CONFIG, audit_orders, load_orders_csv, read_orders_json, solve_batch, solve_order, summarize_revenue,
+)
+
 from src.audit.stats import revenue_distribution
-from src.checkout import solve_batch, solve_order
-from src.checkout_io import read_orders_json
-from src.config import ROOT, load_config
+from src.config import ROOT
 
 SMOKE = ROOT / "data" / "smoke"
 
@@ -30,9 +30,9 @@ SMOKE = ROOT / "data" / "smoke"
         ]),
     ],
 )
-def test_checkout_smoke(name: str, is_v2: bool, expected: list[tuple]) -> None:
+def test_payment_smoke(name: str, is_v2: bool, expected: list[tuple]) -> None:
     orders = read_orders_json((SMOKE / name).read_text(encoding="utf-8"))
-    solve = partial(solve_order, use_eligible=is_v2, rules=load_config().checkout)
+    solve = partial(solve_order, use_eligible=is_v2, rules=DEFAULT_CONFIG.payment)
     results = solve_batch(orders, solve)
     assert len(results) == len(expected)
     for result, (order_id, *amounts) in zip(results, expected):
@@ -47,7 +47,7 @@ def test_checkout_smoke(name: str, is_v2: bool, expected: list[tuple]) -> None:
 
 
 def test_audit_smoke_has_each_exclusion_and_keeps_valid_outliers() -> None:
-    clean, excluded = audit_orders(load_orders_csv(SMOKE / "orders.csv"), load_config().audit)
+    clean, excluded = audit_orders(load_orders_csv(SMOKE / "orders.csv"))
     assert len(clean) == 6
     assert summarize_revenue(clean)["revenue_vnd"] == 1088800
     assert [(row.row, row.order_id, row.reason) for row in excluded] == [

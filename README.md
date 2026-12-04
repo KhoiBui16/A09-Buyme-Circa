@@ -1,6 +1,32 @@
 # A09-Buyme-Circa
 
-Ba bài thực hành Python gồm kiểm tra doanh thu từ CSV, tính thanh toán v1 và mở rộng điều kiện giảm giá trong v2. Streamlit dùng cùng mã xử lý với các lệnh CLI. Kết quả Bài 1 có **20 đơn hợp lệ**, **30 dòng bị loại** và **9.822.100 VND** doanh thu. [Đề bài](docs/DE_BAI.md) · [Báo cáo Bài 1](docs/BAI_1.md)
+Một tệp [starter.py](starter.py) ở gốc chạy độc lập cả ba bài bằng Python. Tệp này chứa các hàm nghiệp vụ mà EDA và Streamlit gọi lại. Kết quả Bài 1 có **20 đơn hợp lệ**, **30 dòng bị loại** và **9.822.100 VND** doanh thu. [Đề bài](docs/DE_BAI.md) · [Báo cáo Bài 1](docs/BAI_1.md)
+
+## Chạy riêng bằng starter.py
+
+Các lệnh sau chạy tại gốc repo, dùng thư viện chuẩn của Python và các tệp đầu vào. Có thể gửi riêng `starter.py` cùng tệp đầu vào cần chấm. Nếu chép chúng vào cùng một thư mục, dùng `orders.csv`, `sample_v1.json` hoặc `sample_v2.json` thay cho đường dẫn có `data/`.
+
+```bash
+# Bài 1 xuất clean.csv, excluded.csv, summary.json vào một thư mục mới
+python starter.py --audit data/orders.csv --output-dir verify-a09
+
+# Bài 2 giữ cách chạy v1 từ mẫu gốc
+python starter.py data/sample_v1.json
+
+# Bài 3 gọi v2 với cùng giao diện JSON
+python starter.py --version v2 data/sample_v2.json
+```
+
+Khi không truyền đường dẫn JSON, v1 hoặc v2 đọc stdin và ghi mảng kết quả lên stdout. Trên Bash dùng `python starter.py --version v2 < data/sample_v2.json`. Với PowerShell, dùng pipe UTF-8.
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Get-Content -Raw -Encoding UTF8 data/sample_v2.json | python starter.py --version v2
+```
+
+Bài 1 cũng in tóm tắt JSON lên stdout. `--preview` chỉ in tóm tắt, còn `--overwrite` cho phép thay các tệp đích đã tồn tại. Mặc định đầu ra nằm trong `./outputs/` tính từ thư mục chạy. Biểu đồ và phân tích phân bố được chạy riêng ở phần EDA bổ sung.
+
+Để chấm qua hàm Python, nhập `solve(order)` cho v1, `solve_v2(order)` cho v2 hoặc `audit_orders(orders)` cho Bài 1 từ module `starter`. Dữ liệu cho `audit_orders` được đọc bằng `load_orders_csv(path)`. Khi bỏ qua `--config`, CLI dùng các quy tắc đề bài tích hợp trong tệp. Chỉ truyền `--config config.yaml` khi muốn dùng YAML riêng. Tùy chọn này cần PyYAML và báo lỗi nếu tệp được chọn thiếu hoặc sai.
 
 ## Tệp theo từng bài
 
@@ -14,13 +40,13 @@ Số dòng CSV bên dưới là số dòng dữ liệu. Với JSON, số hàng l
 | 1 | [outputs/clean.csv](outputs/clean.csv) | 20 dòng × 3 cột. `order_id,customer_id,revenue_vnd`. |
 | 1 | [outputs/excluded.csv](outputs/excluded.csv) | 30 dòng × 3 cột. `row,order_id,reason`. |
 | 1 | [outputs/summary.json](outputs/summary.json) | 1 object có 3 khóa. `valid_orders`, `revenue_vnd`, `revenue_by_customer`. Object con có 7 khách hàng hợp lệ. |
-| 2 | [data/sample_v1.json](data/sample_v1.json) · [src/starter.py](src/starter.py) | Mẫu có 3 đơn × 3 trường. `id`, `subtotal`, `shipping`. `starter.py` đã được sửa để chạy v1. |
-| 3 | [data/sample_v2.json](data/sample_v2.json) · [src/checkout_v2.py](src/checkout_v2.py) | Mẫu có 3 đơn × 4 trường, thêm `eligible`. Cả 3 đơn mẫu có `eligible = subtotal`. |
-| 2 và 3 | [src/checkout.py](src/checkout.py) · [src/checkout_io.py](src/checkout_io.py) | Quy tắc tính tiền và kiểm tra từng đơn nằm trong checkout. Đọc JSON và xử lý CLI nằm trong checkout_io. Cả hai mẫu trả 3 phần tử × 5 trường hợp lệ. |
-| 1, 2 và 3 | [config.yaml](config.yaml) · [src/config.py](src/config.py) | Tham số nghiệp vụ và hàm xác thực cấu hình dùng chung. |
-| 1, 2 và 3 | [src/app.py](src/app.py) · [src/ui/](src/ui/) | Điều hướng Streamlit, các trang theo từng bài và trang Cấu hình. |
+| 2 | [data/sample_v1.json](data/sample_v1.json) | Mẫu có 3 đơn × 3 trường gồm `id`, `subtotal`, `shipping`. |
+| 3 | [data/sample_v2.json](data/sample_v2.json) | Mẫu có 3 đơn × 4 trường, thêm `eligible`. Cả 3 đơn mẫu có `eligible = subtotal`. Hai mẫu v1 và v2 đều trả 3 phần tử × 5 trường hợp lệ. |
+| 1, 2 và 3 | [starter.py](starter.py) | Mã nguồn độc lập để đọc dữ liệu, áp dụng quy tắc của đề và xuất kết quả. |
+| 1, 2 và 3 | [config.yaml](config.yaml) · [src/config.py](src/config.py) | Tham số nghiệp vụ tùy chọn và đường dẫn mặc định của EDA/Streamlit. Hàm xác thực YAML nằm trong starter. |
+| 1, 2 và 3 | [src/app.py](src/app.py) · [src/ui/](src/ui/) | Demo Streamlit gọi các hàm từ starter. [payment.py](src/ui/payment.py) là trang trình bày kết quả v1/v2. |
 
-Mã Bài 1 nằm trong [src/audit/](src/audit/). [csv_io.py](src/audit/csv_io.py) đọc nguồn và giữ số dòng, [clean.py](src/audit/clean.py) giữ quy tắc nghiệp vụ, [stats.py](src/audit/stats.py) tính thống kê, [charts.py](src/audit/charts.py) vẽ biểu đồ và [export.py](src/audit/export.py) ghi kết quả. [eda_orders.py](src/eda_orders.py) chỉ điều phối các bước từ CLI.
+EDA bổ sung dùng [stats.py](src/audit/stats.py) để tính thống kê, [charts.py](src/audit/charts.py) để vẽ biểu đồ và [eda_orders.py](src/eda_orders.py) để chạy phân tích từ CLI.
 
 [requirements.txt](requirements.txt) chốt phiên bản thư viện. Thư mục [scripts/](scripts/) chứa script cài môi trường Windows và lệnh chạy bộ kiểm thử.
 
@@ -42,7 +68,7 @@ Mỗi dòng bị loại nhận lý do đầu tiên khớp thứ tự `DUPLICATE 
 
 Thêm `eligible` bắt buộc, là số nguyên trong khoảng [0, `subtotal`]. Thay cơ sở xét ngưỡng và tính giảm 12% bằng `eligible`, giữ trần 110000 VND. Miễn phí giao hàng vẫn xét `subtotal` và tổng thanh toán vẫn dùng toàn bộ `subtotal`. Cuối trang v2 có nút so sánh đầy đủ kết quả hai phiên bản khi `eligible = subtotal`. Với cấu hình mặc định, nút chạy 8 ca tại các biên của đề.
 
-## Cài đặt
+## Cài đặt cho EDA, Streamlit và bộ kiểm thử
 
 Chạy tại thư mục gốc của repo. Dùng Python 3.12 và Git. URL SSH cần GitHub SSH key, URL HTTPS dùng được để clone repo công khai.
 
@@ -75,9 +101,9 @@ python scripts/run_tests.py
 
 Các lệnh bên dưới dùng `python` trong môi trường đã kích hoạt. Trên Windows có thể gọi `.\.venv\Scripts\python.exe` tương ứng.
 
-## Chạy và xem kết quả
+## Phân tích bổ sung và kết quả chạy mẫu
 
-### Bài 1
+### EDA và biểu đồ Bài 1
 
 | Mục đích | Lệnh |
 |---|---|
@@ -87,19 +113,7 @@ Các lệnh bên dưới dùng `python` trong môi trường đã kích hoạt. 
 
 Dùng `--figure` để chỉ định đường dẫn ảnh riêng. Khi có bất kỳ tệp đích nào đã tồn tại, CLI từ chối xuất nếu thiếu `--overwrite`. Cờ này cho phép thay các tệp đầu ra. CSV nguồn và YAML đang đọc được bảo vệ. Phân tích CSV trên Streamlit chỉ phục vụ xem trước và không ghi tệp.
 
-### Bài 2 và Bài 3
-
-```bash
-python -m src.starter data/sample_v1.json
-python -m src.checkout_v2 data/sample_v2.json
-python -m src.checkout_v2 < data/sample_v2.json
-```
-
-Lệnh stdin trên dùng Bash. Trên PowerShell dùng pipe sau.
-
-```powershell
-Get-Content -Raw -Encoding UTF8 data/sample_v2.json | .\.venv\Scripts\python.exe -m src.checkout_v2
-```
+### Kết quả thanh toán từ starter.py
 
 Kết quả chạy mẫu giống nhau giữa v1 và v2. Cả hai khoản giảm đều bằng 0, phí giao hàng giữ ở 30.000 VND.
 
@@ -136,7 +150,7 @@ Có thể chọn **Dữ liệu smoke** trong từng trang hoặc tải đúng t�
 
 ### Thử thay đổi cấu hình
 
-Ngưỡng giảm, phần trăm, trần, ngưỡng miễn giao hàng, giới hạn tiền, trạng thái và tỷ giá được đọc từ [config.yaml](config.yaml). Ghi giá trị tiền như `110000` bằng chữ số, không dấu nháy. Trong mã Python, `110_000` cũng có giá trị kiểu `int` bằng `110000` vì dấu gạch dưới chỉ để nhóm chữ số. Quy ước của repo dùng dạng `110000`. Viết số dạng `110_000` làm tài liệu JSON sai cú pháp. Chuỗi JSON `"110_000"` bị từ chối tại bước xác thực đơn. YAML cũng kiểm tra đúng cách ghi bằng chữ số. [Tài liệu cú pháp số nguyên Python](https://docs.python.org/3.12/reference/lexical_analysis.html#integer-literals)
+Ngưỡng giảm, phần trăm, trần, ngưỡng miễn giao hàng, giới hạn tiền, trạng thái và tỷ giá có thể được thay qua [config.yaml](config.yaml). Streamlit và CLI EDA đọc tệp repo theo mặc định. `starter.py` đọc YAML khi truyền `--config` và có thể cài riêng PyYAML bằng `python -m pip install PyYAML==6.0.4`. Ghi số tiền như `110000` bằng chữ số, không dấu nháy. Python hỗ trợ dấu gạch dưới để nhóm chữ số trong mã nguồn. JSON và bộ xác thực YAML của bài dùng dạng `110000`. [Tài liệu cú pháp số nguyên Python](https://docs.python.org/3.12/reference/lexical_analysis.html#integer-literals)
 
 Để thử mà vẫn giữ cấu hình mặc định, tạo bản sao `config.preview.yaml` hoặc dùng ô **YAML thử nghiệm**. Đổi `USD` từ `24900` thành `25000`, `discount_cap` từ `110000` thành `90000` và `free_shipping_threshold` từ `1170000` thành `1200000`.
 
@@ -148,10 +162,10 @@ Ngưỡng giảm, phần trăm, trần, ngưỡng miễn giao hàng, giới hạ
 | V2-CAP | 1089999 | 1109999 | Khoản giảm chạm trần mới 90000, phí giữ nguyên. |
 
 ```bash
-python -m src.eda_orders data/smoke/orders.csv --config config.preview.yaml --preview
-python -m src.eda_orders data/smoke/orders.csv --config config.preview.yaml --output-dir verify-smoke
-python -m src.starter data/smoke/v1.json --config config.preview.yaml
-python -m src.checkout_v2 data/smoke/v2.txt --config config.preview.yaml
+python starter.py --audit data/smoke/orders.csv --config config.preview.yaml --preview
+python starter.py --audit data/smoke/orders.csv --config config.preview.yaml --output-dir verify-smoke
+python starter.py data/smoke/v1.json --config config.preview.yaml
+python starter.py --version v2 data/smoke/v2.txt --config config.preview.yaml
 ```
 
 Bộ kiểm thử mặc định đối chiếu cấu hình của đề. Để so sánh trước và sau, chạy bản YAML thử như trên và xem các ca đổi kết quả trong giao diện Cấu hình.
@@ -164,17 +178,17 @@ python scripts/run_tests.py e2e
 python scripts/run_tests.py
 ```
 
-Runner dùng cùng trình thông dịch Python, trả mã thoát của pytest và in 5 ca chậm nhất. Kết quả trên **Windows, Python 3.12.4** là **125 ca đạt trong 6,62 giây**. Bộ tự động tập trung vào hàm nghiệp vụ, bộ đọc dữ liệu và các lệnh CLI.
+Runner dùng cùng trình thông dịch Python, trả mã thoát của pytest và in 5 ca chậm nhất. Kết quả trên **Windows, Python 3.12.4** là **128 ca đạt trong 6,99 giây**. Bộ tự động tập trung vào hàm nghiệp vụ, bộ đọc dữ liệu và các lệnh CLI.
 
 | Bộ kiểm thử | Ca đạt | Phạm vi đã kiểm tra |
 |---|---:|---|
-| [Unit thanh toán](tests/unit/test_checkout.py) | 76 | Mốc giảm 580.000/580.001, làm tròn và chạm trần ở 916.666/916.667, mốc miễn phí 1.169.999/1.170.000, biên 1 tỷ, kiểu sai, trường thiếu, ID trùng và hồi quy v2 với 33 tổ hợp `eligible = subtotal`. |
+| [Unit thanh toán](tests/unit/test_payment.py) | 76 | Mốc giảm 580.000/580.001, làm tròn và chạm trần ở 916.666/916.667, mốc miễn phí 1.169.999/1.170.000, biên 1 tỷ, kiểu sai, trường thiếu, ID trùng và hồi quy v2 với 33 tổ hợp `eligible = subtotal`. |
 | [Unit EDA](tests/unit/test_eda_orders.py) | 12 | Ưu tiên đủ 5 lý do, ghi số dòng vật lý, giữ đơn 0, đổi USD, xác thực CSV và nhận diện ngoại lệ IQR. |
 | [Unit YAML](tests/unit/test_config.py) | 24 | Giá trị mặc định, sai kiểu và sai cú pháp, khóa lặp/thiếu/lạ, các ngưỡng và tác động khi đổi cấu hình. |
 | [Unit smoke](tests/unit/test_smoke_data.py) | 3 | Đối chiếu mọi đơn smoke v1/v2 và kết quả audit CSV gồm cả ngoại lệ hợp lệ. |
-| [E2E CLI](tests/e2e/test_cli.py) | 10 | File và stdin, JSON/TXT, đối chiếu SQLite, sử dụng YAML thay thế, xem trước, chặn ghi đè và xuất lại có chủ đích. |
+| [E2E CLI](tests/e2e/test_cli.py) | 13 | Chép riêng `starter.py` ra thư mục tạm và chạy cả ba bài với thư viện chuẩn. Kiểm tra YAML tùy chọn, xem trước, chặn ghi đè và đối chiếu CSV với SQLite. |
 
-Đã kiểm tra riêng trên Chromium với hai theme, tải lên tệp JSON/TXT, tải xuống JSON, bảng ngoại lệ và xem tác động của YAML hợp lệ hoặc lỗi.
+Đã xác nhận bốn trang Streamlit gọi được các hàm sau khi chuyển mã nghiệp vụ vào starter.
 
 Để kiểm tra Bài 1, mở `excluded.csv` và tìm trực tiếp chỉ số `row` trong CSV gốc. Kiểm tra `50 = 20 + 30`, cộng cột `revenue_vnd` trong `clean.csv` và cộng lại từ `revenue_by_customer`. Cả hai phép cộng cho 9.822.100 VND. Có thể xem truy vấn đối chiếu bằng SQLite trong kiểm thử E2E. [Cách đối chiếu và các dòng đặc biệt](docs/BAI_1.md#đối-chiếu-doanh-thu-và-bản-nháp)
 

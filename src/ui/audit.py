@@ -7,11 +7,14 @@ from io import StringIO
 import pandas as pd
 import streamlit as st
 
+from starter import (
+    CLEAN_COLUMNS, EXCLUDED_COLUMNS, REASONS, AuditRules, audit_orders, load_orders_csv,
+    read_orders_csv, summarize_revenue,
+)
+
 from src.audit.charts import REASON_LABELS, make_eda_figure
-from src.audit.clean import CLEAN_COLUMNS, EXCLUDED_COLUMNS, REASONS, audit_orders, summarize_revenue
-from src.audit.csv_io import load_orders_csv, read_orders_csv
 from src.audit.stats import revenue_distribution
-from src.config import ROOT, AuditRules
+from src.config import ROOT
 from src.ui.tables import money_column, show_table
 
 SAMPLE_CSV = ROOT / "data" / "orders.csv"

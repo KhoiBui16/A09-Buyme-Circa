@@ -52,7 +52,7 @@ flowchart TD
 | `NEGATIVE_AMOUNT` | 1 | Dòng 7, O018, −100 VND. |
 | `CURRENCY` | 1 | Dòng 9, O024, 200 EUR. |
 
-Dòng đầu của từng mã được xét tiếp theo các quy tắc kể cả khi chính dòng đó bị loại. Mỗi dòng bị loại có đúng một lý do. Bảng chi tiết liệt kê cả 30 mã đơn và số dòng CSV. [Danh sách dòng loại](../outputs/excluded.csv) · [Mã nguồn EDA](../src/eda_orders.py)
+Dòng đầu của từng mã được xét tiếp theo các quy tắc kể cả khi chính dòng đó bị loại. Mỗi dòng bị loại có đúng một lý do. Bảng chi tiết liệt kê cả 30 mã đơn và số dòng CSV. [Danh sách dòng loại](../outputs/excluded.csv) · [Hàm nghiệp vụ](../starter.py) · [CLI EDA](../src/eda_orders.py)
 
 ## Đối chiếu doanh thu và bản nháp
 
@@ -81,7 +81,9 @@ Trong biểu đồ, điểm tròn là đơn nằm trong khoảng IQR mở rộng
 
 ## Chạy lại và quản lý tệp đầu ra
 
-`python -m src.eda_orders --preview` xem thống kê mà không ghi tệp. `python -m src.eda_orders --output-dir verify-a09` tạo ba tệp dữ liệu và ảnh trong một thư mục thử. Chỉ dùng `--overwrite` khi muốn cập nhật tệp đích đã có. Phân tích trên Streamlit không ghi lên đĩa. [Hướng dẫn dùng YAML để thử thay đổi](../README.md#thử-thay-đổi-cấu-hình)
+`python starter.py --audit data/orders.csv --output-dir verify-a09` tạo ba tệp kết quả bằng Python chuẩn. Có thể chép riêng [starter.py](../starter.py) và CSV để chạy. Thêm `--preview` để in tóm tắt hoặc `--overwrite` để cập nhật tệp đích đã có.
+
+`python -m src.eda_orders --output-dir verify-eda` tạo thêm ảnh và in thống kê phân bố. CLI EDA và Streamlit cùng dùng quy tắc trong starter. [Hướng dẫn dùng YAML để thử thay đổi](../README.md#thử-thay-đổi-cấu-hình)
 
 ## Lợi nhuận và ngân sách ưu đãi
 

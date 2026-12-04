@@ -6,12 +6,13 @@ import json
 from io import BytesIO
 from pathlib import Path
 
+from starter import (
+    audit_orders, build_outputs, load_config, load_orders_csv, verify_destinations, write_artifacts,
+)
+
 from src.audit.charts import make_eda_figure
-from src.audit.clean import audit_orders
-from src.audit.csv_io import load_orders_csv
-from src.audit.export import build_outputs, verify_destinations, write_artifacts
 from src.audit.stats import profile_orders
-from src.config import CONFIG_PATH, ROOT, load_config
+from src.config import CONFIG_PATH, ROOT
 
 
 def main(argv: list[str] | None = None) -> int:
