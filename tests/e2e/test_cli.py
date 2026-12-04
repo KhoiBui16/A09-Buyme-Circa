@@ -38,7 +38,7 @@ def run_starter(directory: Path, *args: str, stdin: str | None = None) -> subpro
 
 @pytest.mark.parametrize("version", ["v1", "v2"])
 @pytest.mark.parametrize("use_stdin", [False, True], ids=["file", "stdin"])
-def test_standalone_payment_samples(standalone: Path, version: str, use_stdin: bool) -> None:
+def test_standalone_payment_samples(standalone: Path, version: str, use_stdin: bool, check_case) -> None:
     sample = ROOT / "data" / f"sample_{version}.json"
     version_args = () if version == "v1" else ("--version", "v2")
     if use_stdin:
@@ -48,23 +48,35 @@ def test_standalone_payment_samples(standalone: Path, version: str, use_stdin: b
         result = run_starter(standalone, *version_args, sample.name)
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
-    assert json.loads(result.stdout) == [
+    expected = [
         {"id": order_id, "automatic_discount": 0, "voucher_discount": 0, "shipping": 30000, "total": total}
         for order_id, total in [("S1", 30000), ("S2", 30001), ("S3", 609999)]
     ]
+    exercise = "Bài 2" if version == "v1" else "Bài 3"
+    input_mode = "stdin" if use_stdin else "tệp"
+    check_case(f"{exercise} | JSON qua {input_mode}, giữ thứ tự và đủ trường",
+               sample.name, expected, json.loads(result.stdout))
 
 
-def test_v2_stdin_with_mixed_orders(standalone: Path) -> None:
-    result = run_starter(
-        standalone, "--version", "v2",
-        stdin='[{"id":"bad","subtotal":1,"shipping":false,"eligible":0},'
-        '{"id":"good","subtotal":1170000,"shipping":30000,"eligible":580001}]',
-    )
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == [
-        {"id": "bad", "error": "INVALID_INPUT"},
-        {"id": "good", "automatic_discount": 69600, "voucher_discount": 0, "shipping": 0, "total": 1100400},
+@pytest.mark.parametrize(
+    ("version", "exercise", "discount", "total"),
+    [("v1", "Bài 2", 110000, 1060000), ("v2", "Bài 3", 69600, 1100400)],
+    ids=["v1", "v2"],
+)
+def test_cli_stdin_with_mixed_orders(standalone: Path, check_case, version: str, exercise: str,
+                                    discount: int, total: int) -> None:
+    orders = [
+        {"id": "bad", "subtotal": 1, "shipping": False, "eligible": 0},
+        {"id": "good", "subtotal": 1170000, "shipping": 30000, "eligible": 580001},
     ]
+    result = run_starter(standalone, "--version", version, stdin=json.dumps(orders))
+    assert result.returncode == 0, result.stderr
+    expected = [
+        {"id": "bad", "error": "INVALID_INPUT"},
+        {"id": "good", "automatic_discount": discount, "voucher_discount": 0, "shipping": 0, "total": total},
+    ]
+    check_case(f"{exercise} | CLI stdin trả lỗi riêng cho đơn sai và vẫn tính đơn sau",
+               orders, expected, json.loads(result.stdout))
 
 
 def test_malformed_top_level_gets_stderr_and_nonzero_exit(standalone: Path) -> None:
@@ -84,15 +96,16 @@ def test_standalone_payment_accepts_txt_without_reading_yaml(standalone: Path) -
     assert next(row for row in json.loads(defaults.stdout) if row["id"] == "V2-CAP")["total"] == 1089999
 
 
-def test_standalone_exports_all_three_audit_files(standalone: Path) -> None:
+def test_standalone_exports_all_three_audit_files(standalone: Path, check_case) -> None:
     shutil.copyfile(ROOT / "data" / "orders.csv", standalone / "orders.csv")
     result = run_starter(standalone, "--audit", "orders.csv")
     assert result.returncode == 0, result.stderr
     summary = json.loads(result.stdout)
-    assert (summary["valid_orders"], summary["revenue_vnd"]) == (20, 9822100)
-    assert {path.name for path in (standalone / "outputs").iterdir()} == {
-        "clean.csv", "excluded.csv", "summary.json",
-    }
+    check_case("Bài 1 | Số đơn hợp lệ và doanh thu VND", "orders.csv",
+               (20, 9822100), (summary["valid_orders"], summary["revenue_vnd"]))
+    check_case("Bài 1 | Xuất đúng ba tệp nộp bài", "starter.py --audit orders.csv",
+               ["clean.csv", "excluded.csv", "summary.json"],
+               sorted(path.name for path in (standalone / "outputs").iterdir()))
     for name in ("clean.csv", "excluded.csv", "summary.json"):
         expected = (ROOT / "outputs" / name).read_text(encoding="utf-8")
         assert (standalone / "outputs" / name).read_text(encoding="utf-8") == expected
@@ -174,7 +187,7 @@ def test_eda_refuses_to_overwrite_its_input_even_with_overwrite_flag(tmp_path: P
     assert not output.exists()
 
 
-def test_csv_export_matches_independent_sqlite_audit(tmp_path: Path) -> None:
+def test_csv_export_matches_independent_sqlite_audit(tmp_path: Path, check_case) -> None:
     source = ROOT / "data" / "orders.csv"
     figure = tmp_path / "eda.png"
     result = run_cli("src.eda_orders", str(source), "--output-dir", str(tmp_path), "--figure", str(figure))
@@ -227,7 +240,9 @@ def test_csv_export_matches_independent_sqlite_audit(tmp_path: Path) -> None:
         "revenue_vnd": summary_from_sql[1],
         "revenue_by_customer": by_customer,
     }
-    assert summary_from_sql == (20, 9822100)
+    check_case("Bài 1 | Kết quả khớp từng dòng với phép đối chiếu SQLite",
+               f"{len(source_rows)} dòng từ orders.csv",
+               (20, 30, 9822100), (summary_from_sql[0], len(excluded_from_sql), summary_from_sql[1]))
     assert len(clean_from_sql) + len(excluded_from_sql) == len(source_rows)
     for name in ("clean.csv", "excluded.csv", "summary.json"):
         committed = (ROOT / "outputs" / name).read_text(encoding="utf-8")
