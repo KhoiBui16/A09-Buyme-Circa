@@ -1,6 +1,6 @@
 # A09-Buyme-Circa
 
-Một tệp [starter.py](starter.py) ở gốc chạy độc lập cả ba bài bằng Python. Tệp này chứa các hàm nghiệp vụ mà EDA và Streamlit gọi lại. Kết quả Bài 1 có **20 đơn hợp lệ**, **30 dòng bị loại** và **9.822.100 VND** doanh thu. [Đề bài](docs/DE_BAI.md) · [Báo cáo Bài 1](docs/BAI_1.md)
+Một tệp [starter.py](starter.py) ở gốc chạy độc lập cả ba bài bằng Python. EDA và Streamlit dùng lại các hàm nghiệp vụ trong tệp này. Kết quả Bài 1 có **20 đơn hợp lệ**, **30 dòng bị loại** và **9.822.100 VND** doanh thu. [Đề bài](docs/DE_BAI.md) · [Báo cáo Bài 1](docs/BAI_1.md) · [Hợp đồng thanh toán Bài 2 và 3](docs/THANH_TOAN.md)
 
 ## Chạy riêng bằng starter.py
 
@@ -58,15 +58,9 @@ EDA bổ sung dùng [stats.py](src/audit/stats.py) để tính thống kê, [cha
 
 Mỗi dòng bị loại nhận lý do đầu tiên khớp thứ tự `DUPLICATE → STATUS → MISSING_AMOUNT → NEGATIVE_AMOUNT → CURRENCY`. Báo cáo ghi rõ bản sao, dòng nguồn, các bất thường và cách đối chiếu. Kết quả IQR chỉ dùng mô tả phân bố doanh thu hợp lệ. [Báo cáo chi tiết](docs/BAI_1.md)
 
-### Bài 2 · Thanh toán v1
+### Bài 2 và 3 · Thanh toán v1 và v2
 
-- CLI đọc một mảng JSON từ đường dẫn hoặc stdin. Mỗi đơn có `id` là chuỗi duy nhất, `subtotal` và `shipping` là số nguyên trong khoảng [0, 1.000.000.000]. Boolean, chuỗi số, `null`, số thập phân và trường bắt buộc bị thiếu đều trả `INVALID_INPUT`. Bỏ qua trường dư.
-- Khi `subtotal > 580000`, giảm `min(subtotal * 12 // 100, 110000)`. Phép chia nguyên làm tròn xuống. Phí giao hàng sau ưu đãi bằng 0 khi `subtotal >= 1170000`, dựa trên giá trị trước giảm. `voucher_discount` luôn là 0.
-- `total = subtotal - automatic_discount - voucher_discount + shipping`, với `shipping` là phí sau ưu đãi. Kết quả hợp lệ có đúng 5 trường `id`, `automatic_discount`, `voucher_discount`, `shipping`, `total`. Phần tử lỗi chỉ có `id` và `error`. Mảng kết quả giữ thứ tự đầu vào và tiếp tục xử lý các phần tử sau đơn lỗi.
-
-### Bài 3 · Thanh toán v2
-
-Thêm `eligible` bắt buộc, là số nguyên trong khoảng [0, `subtotal`]. Thay cơ sở xét ngưỡng và tính giảm 12% bằng `eligible`, giữ trần 110000 VND. Miễn phí giao hàng vẫn xét `subtotal` và tổng thanh toán vẫn dùng toàn bộ `subtotal`. Cuối trang v2 có nút so sánh đầy đủ kết quả hai phiên bản khi `eligible = subtotal`. Với cấu hình mặc định, nút chạy 8 ca tại các biên của đề.
+V1 xét giảm theo `subtotal`. V2 xét giảm theo `eligible` và giữ cách tính phí giao hàng và tổng dựa trên toàn bộ `subtotal`. Trang v2 có nút so sánh hai phiên bản khi `eligible = subtotal`. Tài liệu chi tiết có các trường bắt buộc, kết quả hợp lệ và lỗi, ví dụ JSON và bảng đối chiếu các ngưỡng. [Hợp đồng thanh toán](docs/THANH_TOAN.md)
 
 ## Cài đặt cho EDA, Streamlit và bộ kiểm thử
 
