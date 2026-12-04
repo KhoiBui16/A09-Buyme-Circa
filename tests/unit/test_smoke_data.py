@@ -28,25 +28,28 @@ SMOKE = ROOT / "data" / "smoke"
         ]),
     ],
 )
-def test_payment_smoke(name: str, is_v2: bool, expected: list[tuple]) -> None:
+def test_payment_smoke(check_case, name: str, is_v2: bool, expected: list[tuple]) -> None:
     orders = read_orders_json((SMOKE / name).read_text(encoding="utf-8"))
     results = solve_batch(orders, solve_v2 if is_v2 else solve)
     assert len(results) == len(expected)
-    for result, (order_id, *amounts) in zip(results, expected):
+    exercise = "Bài 3" if is_v2 else "Bài 2"
+    for order, result, (order_id, *amounts) in zip(orders, results, expected, strict=True):
         if not amounts:
-            assert result == {"id": order_id, "error": "INVALID_INPUT"}
+            expected_row = {"id": order_id, "error": "INVALID_INPUT"}
         else:
             discount, shipping, total = amounts
-            assert result == {
+            expected_row = {
                 "id": order_id, "automatic_discount": discount, "voucher_discount": 0,
                 "shipping": shipping, "total": total,
             }
+        check_case(f"{exercise} | Dữ liệu mẫu mở rộng {name}", order, expected_row, result)
 
 
-def test_audit_smoke_has_each_exclusion_and_keeps_valid_outliers() -> None:
+def test_audit_smoke_has_each_exclusion_and_keeps_valid_outliers(check_case) -> None:
     clean, excluded = audit_orders(load_orders_csv(SMOKE / "orders.csv"))
-    assert len(clean) == 6
-    assert summarize_revenue(clean)["revenue_vnd"] == 1088800
+    check_case("Bài 1 | Số đơn giữ, số dòng loại và doanh thu của mẫu mở rộng",
+               "data/smoke/orders.csv", (6, 5, 1088800),
+               (len(clean), len(excluded), summarize_revenue(clean)["revenue_vnd"]))
     assert [(row.row, row.order_id, row.reason) for row in excluded] == [
         (8, "T06", "DUPLICATE"), (9, "T07", "STATUS"), (10, "T08", "MISSING_AMOUNT"),
         (11, "T09", "NEGATIVE_AMOUNT"), (12, "T10", "CURRENCY"),
