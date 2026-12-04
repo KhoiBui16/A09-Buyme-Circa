@@ -74,7 +74,7 @@ def test_changed_audit_rate_and_status_change_only_expected_orders() -> None:
     ],
 )
 def test_changed_payment_config_applies_to_correct_base_and_shipping(
-    name: str, use_eligible: bool, focus_index: int,
+    check_case, name: str, use_eligible: bool, focus_index: int,
     expected_before: tuple[int, int, int], expected_after: tuple[int, int, int],
 ) -> None:
     orders = read_orders_json((SMOKE / name).read_text(encoding="utf-8"))
@@ -83,8 +83,9 @@ def test_changed_payment_config_applies_to_correct_base_and_shipping(
     before = solve_batch(orders, partial(solve_order, use_eligible=use_eligible, rules=baseline))
     after = solve_batch(orders, partial(solve_order, use_eligible=use_eligible, rules=candidate))
     columns = ("automatic_discount", "shipping", "total")
-    assert tuple(before[focus_index][key] for key in columns) == expected_before
-    assert tuple(after[focus_index][key] for key in columns) == expected_after
+    comparison = tuple(before[focus_index][key] for key in columns), tuple(after[focus_index][key] for key in columns)
+    check_case("EDA/Streamlit | Giảm, phí và tổng trước/sau khi đổi YAML",
+               orders[focus_index], (expected_before, expected_after), comparison)
     assert [row for row in before if "error" in row] == [row for row in after if "error" in row]
 
 
