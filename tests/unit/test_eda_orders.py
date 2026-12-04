@@ -12,7 +12,7 @@ HEADER = "order_id,customer_id,status,amount,currency\n"
 RULES = AuditRules("COMPLETED", 24900)
 
 
-def test_all_reasons_in_priority_order_and_zero_preserved() -> None:
+def test_all_reasons_in_priority_order_and_zero_preserved(check_case) -> None:
     orders = read_orders_csv(StringIO(
         HEADER
         + "first,C1,PENDING,,GBP\n"
@@ -25,7 +25,7 @@ def test_all_reasons_in_priority_order_and_zero_preserved() -> None:
         + "decimal,C7,COMPLETED,2.5,VND\n"
     ))
     clean, excluded = audit_orders(orders, RULES)
-    assert [(order.row, order.order_id, order.reason) for order in excluded] == [
+    expected_exclusions = [
         (2, "first", "STATUS"),
         (3, "first", "DUPLICATE"),
         (4, "blank", "MISSING_AMOUNT"),
@@ -33,19 +33,27 @@ def test_all_reasons_in_priority_order_and_zero_preserved() -> None:
         (6, "currency", "CURRENCY"),
         (9, "decimal", "MISSING_AMOUNT"),
     ]
-    assert summarize_revenue(clean) == {
+    assert len(excluded) == len(expected_exclusions)
+    by_line = {order.row: order for order in orders}
+    for expected, removed in zip(expected_exclusions, excluded, strict=True):
+        check_case("Bài 1 | Dòng CSV và lý do loại theo ưu tiên", by_line[expected[0]],
+                   expected, (removed.row, removed.order_id, removed.reason))
+    expected_summary = {
         "valid_orders": 2, "revenue_vnd": 722100, "revenue_by_customer": {"C5": 0, "C6": 722100},
     }
+    check_case("Bài 1 | Giữ đơn 0, quy đổi 1 USD = 24900 VND, chỉ tổng hợp đơn hợp lệ",
+               [(order.order_id, order.amount, order.currency) for order in orders if order.row in (7, 8)],
+               expected_summary, summarize_revenue(clean))
     profile = profile_orders(orders, clean, excluded, RULES)
     assert profile["raw_missing_amount_rows"] == [2, 4]
     assert profile["raw_non_integer_amount_rows"] == [9]
 
 
-def test_physical_row_number_after_multiline_field() -> None:
-    orders = read_orders_csv(StringIO(HEADER + 'A,"C\n1",COMPLETED,0,VND\nB,C2,COMPLETED,,VND\n'))
+def test_physical_row_number_after_multiline_field(check_case) -> None:
+    csv_text = HEADER + 'A,"C\n1",COMPLETED,0,VND\nB,C2,COMPLETED,,VND\n'
+    orders = read_orders_csv(StringIO(csv_text))
     clean, excluded = audit_orders(orders, RULES)
-    assert clean[0].row == 2
-    assert excluded[0].row == 4
+    check_case("Bài 1 | Header là dòng 1, đếm dòng vật lý", csv_text, (2, 4), (clean[0].row, excluded[0].row))
 
 
 @pytest.mark.parametrize("csv_text", ["", "wrong,header\n", HEADER + "A,C1,COMPLETED,50\n"])
