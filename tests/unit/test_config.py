@@ -5,11 +5,11 @@ from functools import partial
 import pytest
 
 from starter import (
-    DEFAULT_CONFIG, AuditRules, PaymentRules, audit_orders, load_orders_csv, parse_config,
+    AUDIT_RULES, PAYMENT_RULES, AuditRules, PaymentRules, audit_orders, load_orders_csv,
     read_orders_json, solve_batch, solve_order, summarize_revenue,
 )
 
-from src.config import CONFIG_PATH, ROOT
+from src.config import CONFIG_PATH, ROOT, parse_config
 
 SMOKE = ROOT / "data" / "smoke"
 DEFAULT_YAML = CONFIG_PATH.read_text(encoding="utf-8")
@@ -19,7 +19,7 @@ def test_shipped_config_matches_the_assignment() -> None:
     config = parse_config(DEFAULT_YAML)
     assert config.audit == AuditRules("COMPLETED", 24900)
     assert config.payment == PaymentRules(1000000000, 580000, 12, 110000, 1170000)
-    assert config == DEFAULT_CONFIG
+    assert (config.audit, config.payment) == (AUDIT_RULES, PAYMENT_RULES)
 
 
 @pytest.mark.parametrize("value", ["110_000", '"110000"', "110000.0", "true", "null", "-1", "0x1a", "0123"])

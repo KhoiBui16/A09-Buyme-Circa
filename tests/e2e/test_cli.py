@@ -28,13 +28,10 @@ def standalone(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def run_starter(
-    directory: Path, *args: str, stdin: str | None = None, with_yaml: bool = False
-) -> subprocess.CompletedProcess[str]:
-    """Run the copied script in isolation, disabling installed packages by default."""
-    flags = ("-I",) if with_yaml else ("-I", "-S")
+def run_starter(directory: Path, *args: str, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
+    """Run the copied script in isolation with installed packages disabled."""
     return subprocess.run(
-        [sys.executable, "-X", "utf8", *flags, "starter.py", *args],
+        [sys.executable, "-X", "utf8", "-I", "-S", "starter.py", *args],
         input=stdin, capture_output=True, text=True, encoding="utf-8", cwd=directory, timeout=30,
     )
 
@@ -77,30 +74,14 @@ def test_malformed_top_level_gets_stderr_and_nonzero_exit(standalone: Path) -> N
     assert result.stderr.startswith("INVALID_JSON_INPUT:")
 
 
-def test_standalone_payment_accepts_optional_yaml_and_txt(standalone: Path) -> None:
-    config = standalone / "config.yaml"
-    document = (ROOT / "config.yaml").read_text(encoding="utf-8")
-    config.write_text(document.replace("discount_cap: 110000", "discount_cap: 90000"), encoding="utf-8")
+def test_standalone_payment_accepts_txt_without_reading_yaml(standalone: Path) -> None:
+    (standalone / "config.yaml").write_text("invalid YAML: [", encoding="utf-8")
     shutil.copyfile(ROOT / "data" / "smoke" / "v2.txt", standalone / "v2.txt")
     args = ("--version", "v2", "v2.txt")
 
     defaults = run_starter(standalone, *args)
     assert defaults.returncode == 0, defaults.stderr
     assert next(row for row in json.loads(defaults.stdout) if row["id"] == "V2-CAP")["total"] == 1089999
-    unavailable = run_starter(standalone, *args, "--config", config.name)
-    assert unavailable.returncode == 2
-    assert "PyYAML" in unavailable.stderr
-    assert unavailable.stdout == ""
-
-    result = run_starter(standalone, *args, "--config", config.name, with_yaml=True)
-    assert result.returncode == 0, result.stderr
-    assert next(row for row in json.loads(result.stdout) if row["id"] == "V2-CAP")["total"] == 1109999
-
-    config.write_text(document.replace("110000", "110_000"), encoding="utf-8")
-    rejected = run_starter(standalone, *args, "--config", config.name, with_yaml=True)
-    assert rejected.returncode == 2
-    assert rejected.stdout == ""
-    assert rejected.stderr.startswith("INVALID_CONFIG:")
 
 
 def test_standalone_exports_all_three_audit_files(standalone: Path) -> None:
@@ -140,17 +121,15 @@ def test_standalone_audit_only_replaces_files_when_requested(standalone: Path) -
     assert json.loads(prior.read_text(encoding="utf-8"))["revenue_vnd"] == 1088800
 
 
-def test_standalone_audit_uses_explicit_yaml_rate(standalone: Path) -> None:
-    shutil.copyfile(ROOT / "data" / "smoke" / "orders.csv", standalone / "smoke.csv")
-    config = standalone / "rates.yaml"
-    document = (ROOT / "config.yaml").read_text(encoding="utf-8")
-    config.write_text(document.replace("USD: 24900", "USD: 25000"), encoding="utf-8")
-
-    result = run_starter(standalone, "--audit", "smoke.csv", "--config", config.name, with_yaml=True)
+def test_standalone_cli_does_not_expose_configuration(standalone: Path) -> None:
+    result = run_starter(standalone, "--help")
     assert result.returncode == 0, result.stderr
-    summary = json.loads(result.stdout)
-    assert summary["revenue_vnd"] == 1089000
-    assert "T03,C02,50000" in (standalone / "outputs" / "clean.csv").read_text(encoding="utf-8")
+    assert "--config" not in result.stdout
+
+    rejected = run_starter(standalone, "--config", "config.yaml", stdin="[]")
+    assert rejected.returncode == 2
+    assert rejected.stdout == ""
+    assert "unrecognized arguments: --config" in rejected.stderr
 
 
 def test_eda_temp_export_preview_and_explicit_overwrite(tmp_path: Path) -> None:

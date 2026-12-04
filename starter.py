@@ -10,21 +10,12 @@ import sys
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import partial
 from io import StringIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import TYPE_CHECKING, Literal, NoReturn, TextIO, TypedDict, TypeGuard
+from typing import Literal, NoReturn, TextIO, TypedDict, TypeGuard
 
-if TYPE_CHECKING:
-    from yaml.nodes import Node
-
-
-# Rules and optional YAML overrides
-YAML_STRING = "tag:yaml.org,2002:str"
-YAML_INTEGER = "tag:yaml.org,2002:int"
-
-
+# Rules from the assignment
 @dataclass(frozen=True)
 class AuditRules:
     """Status accepted for revenue and the USD-to-VND conversion rate."""
@@ -49,99 +40,14 @@ class PaymentRules:
     free_shipping_threshold: int
 
 
-@dataclass(frozen=True)
-class Config:
-    """Runtime configuration for all three exercises."""
-
-    audit: AuditRules
-    payment: PaymentRules
-
-
-DEFAULT_CONFIG = Config(
-    audit=AuditRules(accepted_status="COMPLETED", usd_to_vnd=24900),
-    payment=PaymentRules(
-        max_amount=1000000000,
-        discount_threshold=580000,
-        discount_percent=12,
-        discount_cap=110000,
-        free_shipping_threshold=1170000,
-    ),
+AUDIT_RULES = AuditRules(accepted_status="COMPLETED", usd_to_vnd=24900)
+PAYMENT_RULES = PaymentRules(
+    max_amount=1000000000,
+    discount_threshold=580000,
+    discount_percent=12,
+    discount_cap=110000,
+    free_shipping_threshold=1170000,
 )
-
-
-def read_fields(node: Node | None, names: tuple[str, ...], location: str) -> dict[str, Node]:
-    """Require exactly the expected mapping keys and detect duplicate keys."""
-    from yaml.nodes import MappingNode, ScalarNode
-
-    if not isinstance(node, MappingNode):
-        raise ValueError(f"{location} phải là một nhóm khóa YAML.")
-    values: dict[str, Node] = {}
-    for key, value in node.value:
-        if not isinstance(key, ScalarNode) or key.tag != YAML_STRING or key.value not in names:
-            label = key.value if isinstance(key, ScalarNode) else "(khóa phức hợp)"
-            raise ValueError(f"{location} có khóa không hỗ trợ: {label}.")
-        if key.value in values:
-            raise ValueError(f"{location} lặp khóa {key.value}.")
-        values[key.value] = value
-    missing = [name for name in names if name not in values]
-    if missing:
-        raise ValueError(f"{location} thiếu khóa: {', '.join(missing)}.")
-    return values
-
-
-def read_integer(node: Node, location: str) -> int:
-    """Require an unquoted non-negative base-ten integer using only digits."""
-    from yaml.nodes import ScalarNode
-
-    if (
-        not isinstance(node, ScalarNode)
-        or node.tag != YAML_INTEGER
-        or node.style is not None
-        or not re.fullmatch(r"0|[1-9][0-9]*", node.value)
-    ):
-        raise ValueError(f"{location} cần số nguyên không âm, ví dụ 110000.")
-    return int(node.value)
-
-
-def parse_config(document: str) -> Config:
-    """Validate YAML syntax, exact keys, integer notation and rule bounds."""
-    try:
-        import yaml
-        from yaml.nodes import ScalarNode
-    except ImportError as exc:
-        raise ValueError("Đọc YAML cần PyYAML. Cài bằng python -m pip install PyYAML.") from exc
-    try:
-        root = yaml.compose(document, Loader=yaml.SafeLoader)
-    except yaml.YAMLError as exc:
-        raise ValueError(f"YAML sai cú pháp. {exc}") from exc
-
-    groups = read_fields(root, ("audit", "checkout"), "config.yaml")
-    audit = read_fields(groups["audit"], ("accepted_status", "exchange_rate_vnd"), "audit")
-    status = audit["accepted_status"]
-    if (
-        not isinstance(status, ScalarNode) or status.tag != YAML_STRING
-        or not status.value or status.value != status.value.strip()
-    ):
-        raise ValueError("audit.accepted_status cần chuỗi trạng thái có giá trị.")
-    rates = read_fields(audit["exchange_rate_vnd"], ("VND", "USD"), "audit.exchange_rate_vnd")
-    vnd = read_integer(rates["VND"], "audit.exchange_rate_vnd.VND")
-    usd = read_integer(rates["USD"], "audit.exchange_rate_vnd.USD")
-    if vnd != 1 or usd == 0:
-        raise ValueError("Tỷ giá VND phải bằng 1 và tỷ giá USD phải lớn hơn 0.")
-
-    checkout_fields = ("max_amount", "discount_threshold", "discount_percent", "discount_cap", "free_shipping_threshold")
-    fields = read_fields(groups["checkout"], checkout_fields, "checkout")
-    rules = PaymentRules(**{name: read_integer(node, f"checkout.{name}") for name, node in fields.items()})
-    if rules.discount_percent > 100:
-        raise ValueError("checkout.discount_percent phải từ 0 đến 100.")
-    if max(rules.discount_threshold, rules.free_shipping_threshold) > rules.max_amount:
-        raise ValueError("Ngưỡng giảm giá và miễn giao hàng phải nằm trong khoảng từ 0 đến checkout.max_amount.")
-    return Config(AuditRules(status.value, usd), rules)
-
-
-def load_config(path: Path | None = None) -> Config:
-    """Use the assignment defaults or an explicitly selected UTF-8 YAML file."""
-    return DEFAULT_CONFIG if path is None else parse_config(path.read_text(encoding="utf-8-sig"))
 
 
 # Bài 2 and 3: payment and JSON
@@ -215,12 +121,12 @@ def solve_order(order: object, *, use_eligible: bool, rules: PaymentRules) -> Or
     }
 
 
-def solve(order: object, *, rules: PaymentRules = DEFAULT_CONFIG.payment) -> OrderResult:
+def solve(order: object, *, rules: PaymentRules = PAYMENT_RULES) -> OrderResult:
     """Keep the original single-order entry point for v1."""
     return solve_order(order, use_eligible=False, rules=rules)
 
 
-def solve_v2(order: object, *, rules: PaymentRules = DEFAULT_CONFIG.payment) -> OrderResult:
+def solve_v2(order: object, *, rules: PaymentRules = PAYMENT_RULES) -> OrderResult:
     """Calculate v2 for one order using the eligible amount for discounts."""
     return solve_order(order, use_eligible=True, rules=rules)
 
@@ -312,7 +218,7 @@ def parse_amount(text: str) -> int | None:
 
 
 def audit_orders(
-    orders: list[CsvOrder], rules: AuditRules = DEFAULT_CONFIG.audit
+    orders: list[CsvOrder], rules: AuditRules = AUDIT_RULES
 ) -> tuple[list[CleanOrder], list[ExcludedOrder]]:
     """Keep the first order ID and assign one rejection reason per excluded line."""
     clean: list[CleanOrder] = []
@@ -406,7 +312,7 @@ def verify_destinations(
     """Reject duplicate targets, sources, directories and unintended overwrites."""
     resolved = [path.resolve() for path in destinations]
     if len(set(resolved)) != len(resolved) or set(resolved).intersection(path.resolve() for path in protected):
-        raise ValueError("Đường dẫn xuất phải khác nhau và khác tệp đầu vào, tệp cấu hình.")
+        raise ValueError("Đường dẫn xuất phải khác nhau và không trùng tệp được bảo vệ.")
     for path in destinations:
         if path.is_dir():
             raise ValueError(f"Đường dẫn xuất là thư mục: {path}.")
@@ -444,19 +350,18 @@ def write_artifacts(files: dict[Path, bytes], *, overwrite: bool) -> None:
             temporary.unlink(missing_ok=True)
 
 
-def run_audit_cli(parser: argparse.ArgumentParser, args: argparse.Namespace, rules: AuditRules) -> int:
+def run_audit_cli(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     """Read the requested CSV and optionally write the three submission files."""
     try:
         orders = load_orders_csv(args.input)
-        clean, excluded = audit_orders(orders, rules)
+        clean, excluded = audit_orders(orders)
     except (OSError, ValueError, csv.Error) as exc:
         parser.exit(2, f"INVALID_CSV_INPUT: {exc}\n")
 
     if not args.preview:
         files = build_outputs(args.output_dir or Path("outputs"), clean, excluded)
-        protected = (args.input, args.config) if args.config is not None else (args.input,)
         try:
-            verify_destinations(list(files), protected=protected, overwrite=args.overwrite)
+            verify_destinations(list(files), protected=(args.input,), overwrite=args.overwrite)
             write_artifacts(files, overwrite=args.overwrite)
         except (OSError, ValueError) as exc:
             parser.exit(2, f"OUTPUT_ERROR: {exc}\n")
@@ -471,7 +376,6 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--version", choices=("v1", "v2"), default="v1", help="Payment version. Defaults to v1.")
     mode.add_argument("--audit", action="store_true", help="Audit an orders CSV for Bài 1.")
-    parser.add_argument("--config", type=Path, help="Override the built-in assignment rules with a YAML file.")
     parser.add_argument("--output-dir", type=Path, help="Audit destination. Defaults to ./outputs.")
     write_mode = parser.add_mutually_exclusive_group()
     write_mode.add_argument("--preview", action="store_true", help="Print the audit summary without writing files.")
@@ -482,12 +386,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.audit and (args.output_dir is not None or args.preview or args.overwrite):
         parser.error("--output-dir, --preview và --overwrite chỉ dùng cùng --audit.")
 
-    try:
-        config = load_config(args.config)
-    except (OSError, ValueError) as exc:
-        parser.exit(2, f"INVALID_CONFIG: {exc}\n")
     if args.audit:
-        return run_audit_cli(parser, args, config.audit)
+        return run_audit_cli(parser, args)
 
     try:
         document = (
@@ -499,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         parser.exit(2, f"INVALID_JSON_INPUT: {exc}\n")
     solver = solve_v2 if args.version == "v2" else solve
-    results = solve_batch(orders, partial(solver, rules=config.payment))
+    results = solve_batch(orders, solver)
     print(format_results(results))
     return 0
 

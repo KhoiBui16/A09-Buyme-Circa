@@ -2,9 +2,7 @@
 
 import streamlit as st
 
-from starter import parse_config
-
-from src.config import CONFIG_PATH
+from src.config import CONFIG_PATH, parse_config
 from src.ui.audit import render_audit
 from src.ui.config import render_config
 from src.ui.payment import render_payment

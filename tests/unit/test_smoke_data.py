@@ -1,11 +1,9 @@
 """Check every bundled smoke order against its expected result."""
 
-from functools import partial
-
 import pytest
 
 from starter import (
-    DEFAULT_CONFIG, audit_orders, load_orders_csv, read_orders_json, solve_batch, solve_order, summarize_revenue,
+    audit_orders, load_orders_csv, read_orders_json, solve, solve_batch, solve_v2, summarize_revenue,
 )
 
 from src.audit.stats import revenue_distribution
@@ -32,8 +30,7 @@ SMOKE = ROOT / "data" / "smoke"
 )
 def test_payment_smoke(name: str, is_v2: bool, expected: list[tuple]) -> None:
     orders = read_orders_json((SMOKE / name).read_text(encoding="utf-8"))
-    solve = partial(solve_order, use_eligible=is_v2, rules=DEFAULT_CONFIG.payment)
-    results = solve_batch(orders, solve)
+    results = solve_batch(orders, solve_v2 if is_v2 else solve)
     assert len(results) == len(expected)
     for result, (order_id, *amounts) in zip(results, expected):
         if not amounts:

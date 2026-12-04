@@ -7,12 +7,12 @@ from io import BytesIO
 from pathlib import Path
 
 from starter import (
-    audit_orders, build_outputs, load_config, load_orders_csv, verify_destinations, write_artifacts,
+    audit_orders, build_outputs, load_orders_csv, verify_destinations, write_artifacts,
 )
 
 from src.audit.charts import make_eda_figure
 from src.audit.stats import profile_orders
-from src.config import CONFIG_PATH, ROOT
+from src.config import CONFIG_PATH, ROOT, load_config
 
 
 def main(argv: list[str] | None = None) -> int:

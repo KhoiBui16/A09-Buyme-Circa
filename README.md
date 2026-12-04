@@ -26,7 +26,7 @@ Get-Content -Raw -Encoding UTF8 data/sample_v2.json | python starter.py --versio
 
 Bài 1 cũng in tóm tắt JSON lên stdout. `--preview` chỉ in tóm tắt, còn `--overwrite` cho phép thay các tệp đích đã tồn tại. Mặc định đầu ra nằm trong `./outputs/` tính từ thư mục chạy. Biểu đồ và phân tích phân bố được chạy riêng ở phần EDA bổ sung.
 
-Để chấm qua hàm Python, nhập `solve(order)` cho v1, `solve_v2(order)` cho v2 hoặc `audit_orders(orders)` cho Bài 1 từ module `starter`. Dữ liệu cho `audit_orders` được đọc bằng `load_orders_csv(path)`. Khi bỏ qua `--config`, CLI dùng các quy tắc đề bài tích hợp trong tệp. Chỉ truyền `--config config.yaml` khi muốn dùng YAML riêng. Tùy chọn này cần PyYAML và báo lỗi nếu tệp được chọn thiếu hoặc sai.
+Để chấm qua hàm Python, nhập `solve(order)` cho v1, `solve_v2(order)` cho v2 hoặc `audit_orders(orders)` cho Bài 1 từ module `starter`. Dữ liệu cho `audit_orders` được đọc bằng `load_orders_csv(path)`. CLI `starter.py` luôn áp dụng quy tắc của đề và chỉ cần tệp đầu vào.
 
 ## Tệp theo từng bài
 
@@ -43,8 +43,8 @@ Số dòng CSV bên dưới là số dòng dữ liệu. Với JSON, số hàng l
 | 2 | [data/sample_v1.json](data/sample_v1.json) | Mẫu có 3 đơn × 3 trường gồm `id`, `subtotal`, `shipping`. |
 | 3 | [data/sample_v2.json](data/sample_v2.json) | Mẫu có 3 đơn × 4 trường, thêm `eligible`. Cả 3 đơn mẫu có `eligible = subtotal`. Hai mẫu v1 và v2 đều trả 3 phần tử × 5 trường hợp lệ. |
 | 1, 2 và 3 | [starter.py](starter.py) | Mã nguồn độc lập để đọc dữ liệu, áp dụng quy tắc của đề và xuất kết quả. |
-| 1, 2 và 3 | [config.yaml](config.yaml) · [src/config.py](src/config.py) | Tham số nghiệp vụ tùy chọn và đường dẫn mặc định của EDA/Streamlit. Hàm xác thực YAML nằm trong starter. |
-| 1, 2 và 3 | [src/app.py](src/app.py) · [src/ui/](src/ui/) | Demo Streamlit gọi các hàm từ starter. [payment.py](src/ui/payment.py) là trang trình bày kết quả v1/v2. |
+| 1, 2 và 3 | [config.yaml](config.yaml) · [src/config.py](src/config.py) | Tham số thử nghiệm của EDA và Streamlit cùng mã đọc, xác thực YAML. |
+| 1, 2 và 3 | [app.py](app.py) · [src/ui/](src/ui/) | Điểm chạy Streamlit ở gốc repo và các trang gọi hàm nghiệp vụ từ starter. [payment.py](src/ui/payment.py) là trang trình bày kết quả v1/v2. |
 
 EDA bổ sung dùng [stats.py](src/audit/stats.py) để tính thống kê, [charts.py](src/audit/charts.py) để vẽ biểu đồ và [eda_orders.py](src/eda_orders.py) để chạy phân tích từ CLI.
 
@@ -128,7 +128,7 @@ Ví dụ v2 khi `subtotal = 1170000`, `eligible = 580001` và phí gốc 30000 V
 ### Demo Streamlit
 
 ```bash
-python -m streamlit run src/app.py
+python -m streamlit run app.py
 ```
 
 Mở `http://localhost:8501` rồi chọn bài ở thanh bên. Đổi sáng/tối tại menu **⋮ → Settings → Theme**, biểu đồ đổi màu theo giao diện. [Tài liệu theme của Streamlit](https://docs.streamlit.io/develop/concepts/configuration/theming)
@@ -150,7 +150,7 @@ Có thể chọn **Dữ liệu smoke** trong từng trang hoặc tải đúng t�
 
 ### Thử thay đổi cấu hình
 
-Ngưỡng giảm, phần trăm, trần, ngưỡng miễn giao hàng, giới hạn tiền, trạng thái và tỷ giá có thể được thay qua [config.yaml](config.yaml). Streamlit và CLI EDA đọc tệp repo theo mặc định. `starter.py` đọc YAML khi truyền `--config` và có thể cài riêng PyYAML bằng `python -m pip install PyYAML==6.0.4`. Ghi số tiền như `110000` bằng chữ số, không dấu nháy. Python hỗ trợ dấu gạch dưới để nhóm chữ số trong mã nguồn. JSON và bộ xác thực YAML của bài dùng dạng `110000`. [Tài liệu cú pháp số nguyên Python](https://docs.python.org/3.12/reference/lexical_analysis.html#integer-literals)
+Streamlit và CLI EDA đọc [config.yaml](config.yaml) theo mặc định. [src/config.py](src/config.py) kiểm tra YAML trước khi chuyển giá trị đã xác thực cho các hàm nghiệp vụ. Ghi số tiền như `110000` bằng chữ số, không dấu nháy. Python hỗ trợ dấu gạch dưới để nhóm chữ số trong mã nguồn. JSON và bộ xác thực YAML của bài dùng dạng `110000`. [Tài liệu cú pháp số nguyên Python](https://docs.python.org/3.12/reference/lexical_analysis.html#integer-literals)
 
 Để thử mà vẫn giữ cấu hình mặc định, tạo bản sao `config.preview.yaml` hoặc dùng ô **YAML thử nghiệm**. Đổi `USD` từ `24900` thành `25000`, `discount_cap` từ `110000` thành `90000` và `free_shipping_threshold` từ `1170000` thành `1200000`.
 
@@ -162,13 +162,11 @@ Ngưỡng giảm, phần trăm, trần, ngưỡng miễn giao hàng, giới hạ
 | V2-CAP | 1089999 | 1109999 | Khoản giảm chạm trần mới 90000, phí giữ nguyên. |
 
 ```bash
-python starter.py --audit data/smoke/orders.csv --config config.preview.yaml --preview
-python starter.py --audit data/smoke/orders.csv --config config.preview.yaml --output-dir verify-smoke
-python starter.py data/smoke/v1.json --config config.preview.yaml
-python starter.py --version v2 data/smoke/v2.txt --config config.preview.yaml
+python -m src.eda_orders data/smoke/orders.csv --config config.preview.yaml --preview
+python -m src.eda_orders data/smoke/orders.csv --config config.preview.yaml --output-dir verify-smoke
 ```
 
-Bộ kiểm thử mặc định đối chiếu cấu hình của đề. Để so sánh trước và sau, chạy bản YAML thử như trên và xem các ca đổi kết quả trong giao diện Cấu hình.
+Bộ kiểm thử mặc định đối chiếu quy tắc của đề. Để so sánh thanh toán trước và sau khi sửa YAML, dùng trang **Cấu hình** trong Streamlit.
 
 ## Kiểm thử và đối chiếu
 
@@ -178,7 +176,7 @@ python scripts/run_tests.py e2e
 python scripts/run_tests.py
 ```
 
-Runner dùng cùng trình thông dịch Python, trả mã thoát của pytest và in 5 ca chậm nhất. Kết quả trên **Windows, Python 3.12.4** là **128 ca đạt trong 6,99 giây**. Bộ tự động tập trung vào hàm nghiệp vụ, bộ đọc dữ liệu và các lệnh CLI.
+Runner dùng cùng trình thông dịch Python, trả mã thoát của pytest và in 5 ca chậm nhất. **128 ca đạt trên Windows với Python 3.12.4**. Bộ tự động tập trung vào hàm nghiệp vụ, bộ đọc dữ liệu và các lệnh CLI.
 
 | Bộ kiểm thử | Ca đạt | Phạm vi đã kiểm tra |
 |---|---:|---|
@@ -186,9 +184,9 @@ Runner dùng cùng trình thông dịch Python, trả mã thoát của pytest v�
 | [Unit EDA](tests/unit/test_eda_orders.py) | 12 | Ưu tiên đủ 5 lý do, ghi số dòng vật lý, giữ đơn 0, đổi USD, xác thực CSV và nhận diện ngoại lệ IQR. |
 | [Unit YAML](tests/unit/test_config.py) | 24 | Giá trị mặc định, sai kiểu và sai cú pháp, khóa lặp/thiếu/lạ, các ngưỡng và tác động khi đổi cấu hình. |
 | [Unit smoke](tests/unit/test_smoke_data.py) | 3 | Đối chiếu mọi đơn smoke v1/v2 và kết quả audit CSV gồm cả ngoại lệ hợp lệ. |
-| [E2E CLI](tests/e2e/test_cli.py) | 13 | Chép riêng `starter.py` ra thư mục tạm và chạy cả ba bài với thư viện chuẩn. Kiểm tra YAML tùy chọn, xem trước, chặn ghi đè và đối chiếu CSV với SQLite. |
+| [E2E CLI](tests/e2e/test_cli.py) | 13 | Chép riêng `starter.py` để chạy cả ba bài bằng Python chuẩn. Kiểm tra YAML của EDA, xem trước, chặn ghi đè và đối chiếu CSV với SQLite. |
 
-Đã xác nhận bốn trang Streamlit gọi được các hàm sau khi chuyển mã nghiệp vụ vào starter.
+Đã xác nhận bốn trang Streamlit hoạt động với `app.py` ở gốc repo.
 
 Để kiểm tra Bài 1, mở `excluded.csv` và tìm trực tiếp chỉ số `row` trong CSV gốc. Kiểm tra `50 = 20 + 30`, cộng cột `revenue_vnd` trong `clean.csv` và cộng lại từ `revenue_by_customer`. Cả hai phép cộng cho 9.822.100 VND. Có thể xem truy vấn đối chiếu bằng SQLite trong kiểm thử E2E. [Cách đối chiếu và các dòng đặc biệt](docs/BAI_1.md#đối-chiếu-doanh-thu-và-bản-nháp)
 

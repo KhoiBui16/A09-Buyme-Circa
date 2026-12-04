@@ -7,10 +7,11 @@ import pandas as pd
 import streamlit as st
 
 from starter import (
-    Config, audit_orders, load_orders_csv, parse_config, read_orders_json, solve, solve_batch,
+    audit_orders, load_orders_csv, read_orders_json, solve, solve_batch,
     solve_v2, summarize_revenue,
 )
 
+from src.config import Config, parse_config
 from src.ui.audit import SMOKE_CSV
 from src.ui.payment import smoke_file
 from src.ui.tables import money_column, show_table
@@ -76,7 +77,7 @@ def show_payment_preview(current: Config, candidate: Config) -> None:
 def render_config(document: str, current: Config | None, load_error: str | None) -> None:
     """Show the active file and validate temporary edits in the browser."""
     st.header("Cấu hình nghiệp vụ")
-    st.write("Kiểm tra các giá trị trước khi áp dụng. Chép YAML đã kiểm tra vào config.yaml để cập nhật cả CLI và Streamlit.")
+    st.write("Kiểm tra các giá trị trước khi áp dụng. Chép YAML đã kiểm tra vào config.yaml để cập nhật EDA và Streamlit.")
     if load_error is not None:
         st.error(f"config.yaml đang lỗi. {load_error}")
     else:
