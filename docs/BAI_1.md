@@ -85,6 +85,16 @@ Trong biểu đồ, điểm tròn là đơn nằm trong khoảng IQR mở rộng
 
 `python -m src.eda_orders --output-dir verify-eda` tạo thêm ảnh và in thống kê phân bố. CLI EDA và Streamlit cùng dùng quy tắc trong starter. [Hướng dẫn dùng YAML để thử thay đổi](../README.md#thử-thay-đổi-cấu-hình)
 
+### Kiểm tra tự động kết quả xuất
+
+Từ gốc repo, sau khi cài thư viện kiểm thử theo README, chạy hai ca đối chiếu Bài 1.
+
+```bash
+python -m pytest -q tests/e2e/test_cli.py -k "standalone_exports_all_three_audit_files or csv_export_matches_independent_sqlite_audit"
+```
+
+Ca đầu chép riêng `starter.py` và CSV vào thư mục tạm rồi so ba tệp xuất với bản nộp trong `outputs/`. Ca thứ hai tính lại bằng SQLite và đối chiếu từng dòng hợp lệ, từng dòng bị loại cùng chỉ số và lý do, và doanh thu theo khách hàng. Hai ca tạo kết quả trong thư mục tạm.
+
 ## Lợi nhuận và ngân sách ưu đãi
 
 C02 dẫn đầu về doanh thu trong mẫu. Để tính lợi nhuận theo đơn và khách hàng, cần giá vốn theo SKU, số lượng, chiết khấu thực tế, phí vận chuyển và trợ giá, phí thanh toán, giá trị hoàn trả và cách phân bổ chi phí chung nếu dùng lợi nhuận ròng.
