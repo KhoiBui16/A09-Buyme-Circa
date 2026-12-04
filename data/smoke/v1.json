@@ -1,0 +1,12 @@
+[
+  {"id":"V1-ZERO","subtotal":0,"shipping":0},
+  {"id":"V1-THRESHOLD","subtotal":580000,"shipping":30000},
+  {"id":"V1-ROUND","subtotal":580001,"shipping":30000},
+  {"id":"V1-BELOW-CAP","subtotal":916666,"shipping":30000},
+  {"id":"V1-CAP","subtotal":950000,"shipping":30000},
+  {"id":"V1-FREE","subtotal":1170000,"shipping":30000},
+  {"id":"V1-BAD-BOOL","subtotal":false,"shipping":30000},
+  {"id":"V1-BAD-STRING","subtotal":"110_000","shipping":0},
+  {"id":"V1-CAP","subtotal":0,"shipping":0},
+  {"id":"V1-MAX","subtotal":1000000000,"shipping":0}
+]

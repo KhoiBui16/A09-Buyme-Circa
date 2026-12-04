@@ -1,0 +1,13 @@
+# Mặc định theo docs/DE_BAI.md. Các giá trị tiền dùng chữ số thập phân, ví dụ 110000.
+audit:
+  accepted_status: COMPLETED
+  exchange_rate_vnd:
+    VND: 1
+    USD: 24900
+
+checkout:
+  max_amount: 1000000000
+  discount_threshold: 580000
+  discount_percent: 12
+  discount_cap: 110000
+  free_shipping_threshold: 1170000

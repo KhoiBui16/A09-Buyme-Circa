@@ -16,8 +16,11 @@ Số dòng CSV bên dưới là số dòng dữ liệu. Với JSON, số hàng l
 | 1 | [outputs/summary.json](outputs/summary.json) | 1 object có 3 khóa. `valid_orders`, `revenue_vnd`, `revenue_by_customer`. Object con có 7 khách hàng hợp lệ. |
 | 2 | [data/sample_v1.json](data/sample_v1.json) · [src/starter.py](src/starter.py) | Mẫu có 3 đơn × 3 trường. `id`, `subtotal`, `shipping`. `starter.py` đã được sửa để chạy v1. |
 | 3 | [data/sample_v2.json](data/sample_v2.json) · [src/checkout_v2.py](src/checkout_v2.py) | Mẫu có 3 đơn × 4 trường, thêm `eligible`. Cả 3 đơn mẫu có `eligible = subtotal`. |
-| 2 và 3 | [src/checkout.py](src/checkout.py) | Dùng chung kiểm tra mảng và từng đơn, công thức số nguyên và đọc/ghi JSON. Cả hai mẫu trả 3 phần tử × 5 trường hợp lệ. |
-| 1, 2 và 3 | [src/app.py](src/app.py) · [tests/](tests/) | Demo theo từng bài, kiểm thử đơn vị và đầu cuối. |
+| 2 và 3 | [src/checkout.py](src/checkout.py) · [src/checkout_io.py](src/checkout_io.py) | Quy tắc tính tiền và kiểm tra từng đơn nằm trong checkout. Đọc JSON và xử lý CLI nằm trong checkout_io. Cả hai mẫu trả 3 phần tử × 5 trường hợp lệ. |
+| 1, 2 và 3 | [config.yaml](config.yaml) · [src/config.py](src/config.py) | Tham số nghiệp vụ và hàm xác thực cấu hình dùng chung. |
+| 1, 2 và 3 | [src/app.py](src/app.py) · [src/ui/](src/ui/) | Điều hướng Streamlit, các trang theo từng bài và trang Cấu hình. |
+
+Mã Bài 1 nằm trong [src/audit/](src/audit/). [csv_io.py](src/audit/csv_io.py) đọc nguồn và giữ số dòng, [clean.py](src/audit/clean.py) giữ quy tắc nghiệp vụ, [stats.py](src/audit/stats.py) tính thống kê, [charts.py](src/audit/charts.py) vẽ biểu đồ và [export.py](src/audit/export.py) ghi kết quả. [eda_orders.py](src/eda_orders.py) chỉ điều phối các bước từ CLI.
 
 [requirements.txt](requirements.txt) chốt phiên bản thư viện. Thư mục [scripts/](scripts/) chứa script cài môi trường Windows và lệnh chạy bộ kiểm thử.
 
@@ -25,19 +28,19 @@ Số dòng CSV bên dưới là số dòng dữ liệu. Với JSON, số hàng l
 
 ### Bài 1 · Kiểm tra báo cáo doanh thu
 
-Đọc CSV theo thứ tự. Header là dòng 1, bản ghi đầu bắt đầu ở dòng 2. Với mỗi mã đơn, ghi nhận lần đầu tiên rồi xét trạng thái `COMPLETED`, số tiền nguyên không âm và tiền tệ. Giá trị 0 được tính, ô trống giữ nguyên và bị loại theo quy tắc. Dùng tỷ giá cố định `VND = 1` và `USD = 24_900` để tính `revenue_vnd`.
+Đọc CSV theo thứ tự. Header là dòng 1, bản ghi đầu bắt đầu ở dòng 2. Với mỗi mã đơn, ghi nhận lần đầu tiên rồi xét trạng thái `COMPLETED`, số tiền nguyên không âm và tiền tệ. Giá trị 0 được tính, ô trống giữ nguyên và bị loại theo quy tắc. Cấu hình mặc định dùng `VND = 1` và `USD = 24900` để tính `revenue_vnd`.
 
 Mỗi dòng bị loại nhận lý do đầu tiên khớp thứ tự `DUPLICATE → STATUS → MISSING_AMOUNT → NEGATIVE_AMOUNT → CURRENCY`. Báo cáo ghi rõ bản sao, dòng nguồn, các bất thường và cách đối chiếu. Kết quả IQR chỉ dùng mô tả phân bố doanh thu hợp lệ. [Báo cáo chi tiết](docs/BAI_1.md)
 
 ### Bài 2 · Thanh toán v1
 
 - CLI đọc một mảng JSON từ đường dẫn hoặc stdin. Mỗi đơn có `id` là chuỗi duy nhất, `subtotal` và `shipping` là số nguyên trong khoảng [0, 1.000.000.000]. Boolean, chuỗi số, `null`, số thập phân và trường bắt buộc bị thiếu đều trả `INVALID_INPUT`. Bỏ qua trường dư.
-- Khi `subtotal > 580_000`, giảm `min(subtotal * 12 // 100, 110_000)`. Phép chia nguyên làm tròn xuống. Phí giao hàng sau ưu đãi bằng 0 khi `subtotal >= 1_170_000`, dựa trên giá trị trước giảm. `voucher_discount` luôn là 0.
+- Khi `subtotal > 580000`, giảm `min(subtotal * 12 // 100, 110000)`. Phép chia nguyên làm tròn xuống. Phí giao hàng sau ưu đãi bằng 0 khi `subtotal >= 1170000`, dựa trên giá trị trước giảm. `voucher_discount` luôn là 0.
 - `total = subtotal - automatic_discount - voucher_discount + shipping`, với `shipping` là phí sau ưu đãi. Kết quả hợp lệ có đúng 5 trường `id`, `automatic_discount`, `voucher_discount`, `shipping`, `total`. Phần tử lỗi chỉ có `id` và `error`. Mảng kết quả giữ thứ tự đầu vào và tiếp tục xử lý các phần tử sau đơn lỗi.
 
 ### Bài 3 · Thanh toán v2
 
-Thêm `eligible` bắt buộc, là số nguyên trong khoảng [0, `subtotal`]. Thay cơ sở xét ngưỡng giảm 580.000 và tính giảm 12% bằng `eligible`, giữ trần 110.000 VND. Miễn phí giao hàng vẫn xét `subtotal` và tổng thanh toán vẫn dùng toàn bộ `subtotal`. Quy tắc xác thực và schema đầu ra giữ như v1. Cuối trang v2 có nút so sánh đầy đủ kết quả của hai phiên bản trên 8 ca có `eligible = subtotal`.
+Thêm `eligible` bắt buộc, là số nguyên trong khoảng [0, `subtotal`]. Thay cơ sở xét ngưỡng và tính giảm 12% bằng `eligible`, giữ trần 110000 VND. Miễn phí giao hàng vẫn xét `subtotal` và tổng thanh toán vẫn dùng toàn bộ `subtotal`. Cuối trang v2 có nút so sánh đầy đủ kết quả hai phiên bản khi `eligible = subtotal`. Với cấu hình mặc định, nút chạy 8 ca tại các biên của đề.
 
 ## Cài đặt
 
@@ -76,15 +79,13 @@ Các lệnh bên dưới dùng `python` trong môi trường đã kích hoạt. 
 
 ### Bài 1
 
-```bash
-python -m src.eda_orders
-```
+| Mục đích | Lệnh |
+|---|---|
+| Xem thống kê EDA trên stdout mà không tạo hay ghi đè tệp | `python -m src.eda_orders --preview` |
+| Xuất bản chạy mới cùng ảnh vào một thư mục mới | `python -m src.eda_orders data/orders.csv --output-dir verify-a09` |
+| Tạo lại có chủ đích bản nộp trong `outputs/` và ảnh trong `asserts/` | `python -m src.eda_orders --overwrite` |
 
-Lệnh in thống kê EDA ra stdout, tái tạo ba tệp trong `outputs/` và ảnh `asserts/orders_eda.png`. Dùng `--output-dir` và `--figure` khi muốn xuất sang đường dẫn khác.
-
-```bash
-python -m src.eda_orders data/orders.csv --output-dir verify-a09 --figure verify-a09/orders_eda.png
-```
+Dùng `--figure` để chỉ định đường dẫn ảnh riêng. Khi có bất kỳ tệp đích nào đã tồn tại, CLI từ chối xuất nếu thiếu `--overwrite`. Cờ này cho phép thay các tệp đầu ra. CSV nguồn và YAML đang đọc được bảo vệ. Phân tích CSV trên Streamlit chỉ phục vụ xem trước và không ghi tệp.
 
 ### Bài 2 và Bài 3
 
@@ -108,7 +109,7 @@ Kết quả chạy mẫu giống nhau giữa v1 và v2. Cả hai khoản giảm 
 | S2 | 0 | 0 | 30.000 | 30.001 |
 | S3 | 0 | 0 | 30.000 | 609.999 |
 
-Ví dụ v2 khi `subtotal = 1.170.000`, `eligible = 580.001` và phí gốc 30.000 VND, kết quả giảm 69.600 VND, miễn phí giao hàng và tổng là **1.100.400 VND**.
+Ví dụ v2 khi `subtotal = 1170000`, `eligible = 580001` và phí gốc 30000 VND, kết quả giảm 69600 VND, miễn phí giao hàng và tổng là **1100400 VND**.
 
 ### Demo Streamlit
 
@@ -116,11 +117,44 @@ Ví dụ v2 khi `subtotal = 1.170.000`, `eligible = 580.001` và phí gốc 30.0
 python -m streamlit run src/app.py
 ```
 
-Mở `http://localhost:8501` rồi chọn bài ở thanh bên.
+Mở `http://localhost:8501` rồi chọn bài ở thanh bên. Đổi sáng/tối tại menu **⋮ → Settings → Theme**, biểu đồ đổi màu theo giao diện. [Tài liệu theme của Streamlit](https://docs.streamlit.io/develop/concepts/configuration/theming)
 
-1. **Bài 1** chọn CSV mẫu hoặc **Tải tệp CSV** rồi bấm **Phân tích CSV**. Xem đơn hợp lệ, dòng bị loại và biểu đồ trong các tab.
-2. **Bài 2 và Bài 3** chọn **Dữ liệu mẫu**, **Dán JSON** hoặc **Tải tệp JSON hoặc TXT**. Tệp `.txt` phải chứa một mảng JSON UTF-8. Bấm **Tính thanh toán** để xem bảng đầu vào, kết quả và JSON có thể tải xuống. Các ô tiền trống trong bảng kết quả biểu thị trường vắng mặt ở phần tử lỗi.
-3. **Bài 3** cuộn tới **Kiểm tra tương thích với v1**, bấm **Kiểm tra tương thích v1/v2** và đọc cột **Khớp toàn bộ**.
+1. **Bài 1** chọn dữ liệu gốc, **Dữ liệu smoke** hoặc **Tải tệp CSV**, rồi bấm **Phân tích CSV**. Xem biểu đồ, bảng đơn hợp lệ và bảng dòng bị loại có bộ lọc theo lý do.
+2. **Bài 2 và Bài 3** chọn dữ liệu gốc, **Dữ liệu smoke**, **Dán JSON** hoặc **Tải tệp JSON hoặc TXT**. Tệp TXT chứa một mảng JSON UTF-8. Bấm **Tính thanh toán** để lọc hợp lệ/có lỗi, xem đầu vào hoặc tải JSON đầy đủ.
+3. **Bài 3** bấm **Kiểm tra tương thích v1/v2** và đọc cột **Khớp toàn bộ**.
+4. **Cấu hình** xem YAML đang dùng. Sửa phần **YAML thử nghiệm**, bấm **Kiểm tra YAML** và xem giá trị nào đổi, doanh thu CSV trước/sau và các đơn thanh toán smoke bị ảnh hưởng. Các giá trị thử chỉ được áp dụng trong màn hình đối chiếu. Lưu thay đổi vào `config.yaml` và bấm chạy lại để áp dụng cho dữ liệu của bạn.
+
+### Tệp smoke để tự thử
+
+Có thể chọn **Dữ liệu smoke** trong từng trang hoặc tải đúng tệp trong bảng lên. Tất cả các dòng trong mỗi tệp đều có kiểm thử trực tiếp trên hàm nghiệp vụ.
+
+| Tệp | Kích thước | Kết quả theo cấu hình mặc định |
+|---|---|---|
+| [data/smoke/orders.csv](data/smoke/orders.csv) | 11 dòng × 5 cột | 6 đơn hợp lệ, 5 dòng bị loại với đủ 5 lý do, tổng 1088800 VND. T01 (0 VND) và T06 (900000 VND) là hai ngoại lệ IQR hợp lệ. |
+| [data/smoke/v1.json](data/smoke/v1.json) | 10 phần tử × 3 trường | 7 hợp lệ và 3 lỗi. V1-ROUND giảm 69600 VND, V1-FREE tổng 1060000 VND. |
+| [data/smoke/v2.txt](data/smoke/v2.txt) | 8 phần tử, 4 trường dự kiến, 1 phần tử thiếu `eligible` | 5 hợp lệ và 3 lỗi. V2-INELIGIBLE có giảm 0 và phí 0 dù subtotal đạt ngưỡng miễn phí. V2-ROUND tổng 1100400 VND. |
+
+### Thử thay đổi cấu hình
+
+Ngưỡng giảm, phần trăm, trần, ngưỡng miễn giao hàng, giới hạn tiền, trạng thái và tỷ giá được đọc từ [config.yaml](config.yaml). Ghi giá trị tiền như `110000` bằng chữ số, không dấu nháy. Trong mã Python, `110_000` cũng có giá trị kiểu `int` bằng `110000` vì dấu gạch dưới chỉ để nhóm chữ số. Quy ước của repo dùng dạng `110000`. Viết số dạng `110_000` làm tài liệu JSON sai cú pháp. Chuỗi JSON `"110_000"` bị từ chối tại bước xác thực đơn. YAML cũng kiểm tra đúng cách ghi bằng chữ số. [Tài liệu cú pháp số nguyên Python](https://docs.python.org/3.12/reference/lexical_analysis.html#integer-literals)
+
+Để thử mà vẫn giữ cấu hình mặc định, tạo bản sao `config.preview.yaml` hoặc dùng ô **YAML thử nghiệm**. Đổi `USD` từ `24900` thành `25000`, `discount_cap` từ `110000` thành `90000` và `free_shipping_threshold` từ `1170000` thành `1200000`.
+
+| Ca smoke | Đang dùng (VND) | Sau khi đổi (VND) | Nguyên nhân |
+|---|---:|---:|---|
+| Tổng doanh thu CSV | 1088800 | 1089000 | T03 có 2 USD, tỷ giá tăng 100 VND/USD. |
+| V1-FREE | 1060000 | 1110000 | Giảm ít hơn 20000 và cộng lại phí giao hàng 30000. |
+| V2-ROUND | 1100400 | 1130400 | Khoản giảm giữ ở 69600, phí giao hàng tăng lên 30000. |
+| V2-CAP | 1089999 | 1109999 | Khoản giảm chạm trần mới 90000, phí giữ nguyên. |
+
+```bash
+python -m src.eda_orders data/smoke/orders.csv --config config.preview.yaml --preview
+python -m src.eda_orders data/smoke/orders.csv --config config.preview.yaml --output-dir verify-smoke
+python -m src.starter data/smoke/v1.json --config config.preview.yaml
+python -m src.checkout_v2 data/smoke/v2.txt --config config.preview.yaml
+```
+
+Bộ kiểm thử mặc định đối chiếu cấu hình của đề. Để so sánh trước và sau, chạy bản YAML thử như trên và xem các ca đổi kết quả trong giao diện Cấu hình.
 
 ## Kiểm thử và đối chiếu
 
@@ -130,16 +164,17 @@ python scripts/run_tests.py e2e
 python scripts/run_tests.py
 ```
 
-Runner dùng cùng trình thông dịch Python, trả mã thoát của pytest và in 5 ca chậm nhất. Chạy trên **Windows, Python 3.12.4**, với **91 ca đạt trong 5,67 giây**. Hướng dẫn Ubuntu dành cho người chạy lại.
+Runner dùng cùng trình thông dịch Python, trả mã thoát của pytest và in 5 ca chậm nhất. Kết quả trên **Windows, Python 3.12.4** là **125 ca đạt trong 6,62 giây**. Bộ tự động tập trung vào hàm nghiệp vụ, bộ đọc dữ liệu và các lệnh CLI.
 
 | Bộ kiểm thử | Ca đạt | Phạm vi đã kiểm tra |
 |---|---:|---|
-| [Unit thanh toán](tests/unit/test_checkout.py) | 75 | Mốc giảm 580.000/580.001, làm tròn và chạm trần ở 916.666/916.667, mốc miễn phí 1.169.999/1.170.000, biên 1 tỷ, kiểu sai, trường thiếu, ID trùng và hồi quy v2 với 33 tổ hợp `eligible = subtotal`. |
-| [Unit EDA](tests/unit/test_eda_orders.py) | 6 | Đủ 5 lý do theo ưu tiên, ghi dòng vật lý, giữ đơn 0, đổi USD, kiểm tra schema, rỗng và nhận diện ngoại lệ IQR. |
-| [E2E CLI](tests/e2e/test_cli.py) | 7 | Tệp và stdin cho cả hai bản, mảng có đơn lỗi lẫn đơn hợp lệ, lỗi cấp tài liệu, và đối chiếu từng bản ghi CSV với SQLite độc lập. |
-| [E2E Streamlit](tests/e2e/test_streamlit_app.py) | 3 | Điều hướng ba bài, mẫu, tải CSV/TXT, dán JSON, lỗi và bảng kết quả, kiểm tra 8/8 ca tương thích. Dùng Streamlit AppTest. |
+| [Unit thanh toán](tests/unit/test_checkout.py) | 76 | Mốc giảm 580.000/580.001, làm tròn và chạm trần ở 916.666/916.667, mốc miễn phí 1.169.999/1.170.000, biên 1 tỷ, kiểu sai, trường thiếu, ID trùng và hồi quy v2 với 33 tổ hợp `eligible = subtotal`. |
+| [Unit EDA](tests/unit/test_eda_orders.py) | 12 | Ưu tiên đủ 5 lý do, ghi số dòng vật lý, giữ đơn 0, đổi USD, xác thực CSV và nhận diện ngoại lệ IQR. |
+| [Unit YAML](tests/unit/test_config.py) | 24 | Giá trị mặc định, sai kiểu và sai cú pháp, khóa lặp/thiếu/lạ, các ngưỡng và tác động khi đổi cấu hình. |
+| [Unit smoke](tests/unit/test_smoke_data.py) | 3 | Đối chiếu mọi đơn smoke v1/v2 và kết quả audit CSV gồm cả ngoại lệ hợp lệ. |
+| [E2E CLI](tests/e2e/test_cli.py) | 10 | File và stdin, JSON/TXT, đối chiếu SQLite, sử dụng YAML thay thế, xem trước, chặn ghi đè và xuất lại có chủ đích. |
 
-Smoke test riêng trên Chromium đã chạy luồng tải kết quả JSON của v1, nhập TXT và đối chiếu v1/v2 ở v2, xem biểu đồ và tổng doanh thu của Bài 1.
+Đã kiểm tra riêng trên Chromium với hai theme, tải lên tệp JSON/TXT, tải xuống JSON, bảng ngoại lệ và xem tác động của YAML hợp lệ hoặc lỗi.
 
 Để kiểm tra Bài 1, mở `excluded.csv` và tìm trực tiếp chỉ số `row` trong CSV gốc. Kiểm tra `50 = 20 + 30`, cộng cột `revenue_vnd` trong `clean.csv` và cộng lại từ `revenue_by_customer`. Cả hai phép cộng cho 9.822.100 VND. Có thể xem truy vấn đối chiếu bằng SQLite trong kiểm thử E2E. [Cách đối chiếu và các dòng đặc biệt](docs/BAI_1.md#đối-chiếu-doanh-thu-và-bản-nháp)
 
@@ -148,4 +183,4 @@ Smoke test riêng trên Chromium đã chạy luồng tải kết quả JSON củ
 - Dữ liệu giả lập. CSV dự kiến có đủ năm cột và mã đơn, mã khách hàng có dữ liệu. Cột tiền trống hoặc giá trị khác định dạng số nguyên được xếp vào `MISSING_AMOUNT` khi đến bước kiểm tra tiền. EDA đếm riêng chuỗi sai định dạng. Nếu cấu trúc dòng hoặc header sai, chương trình báo lỗi cấu trúc.
 - Dùng khóa `total` theo đề bài. Với ID JSON bị lặp, lần đầu giữ quyền sử dụng ID, các lần sau trả `INVALID_INPUT`. Nếu thiếu ID, đầu ra dùng `null`. Sai cú pháp hoặc tài liệu cấp cao không phải mảng là lỗi CLI `INVALID_JSON_INPUT` trên stderr với mã thoát 2. Mảng JSON hợp lệ có thể chứa phần tử lỗi và vẫn trả mã thoát 0.
 - Bài 1 dùng tỷ giá theo đề. Bài 2 và 3 tính toàn bộ tiền bằng số nguyên VND. Doanh thu đơn không đủ để suy ra lợi nhuận hoặc hiệu quả ngân sách ưu đãi. [Phân tích dữ liệu cần thêm](docs/BAI_1.md#lợi-nhuận-và-ngân-sách-ưu-đãi)
-- Dùng OpenAI Codex để đọc yêu cầu, triển khai mã, viết kiểm thử và soạn tài liệu. Đối chiếu kết quả với dữ liệu gốc bằng SQLite và kiểm tra qua CLI, AppTest và Chromium trên Windows. [Tài liệu Streamlit AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest)
+- Dùng OpenAI Codex để đọc yêu cầu, triển khai mã, viết kiểm thử và soạn tài liệu. Đối chiếu dữ liệu gốc bằng SQLite, chạy các bộ kiểm thử Python và xác nhận giao diện bằng Chromium trên Windows.

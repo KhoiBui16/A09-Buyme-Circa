@@ -77,6 +77,12 @@ Trên 20 đơn hợp lệ, doanh thu từ 0 đến 930.000 VND, trung bình 491.
 
 ![Số dòng theo trạng thái và lý do loại, boxplot doanh thu mỗi đơn, doanh thu theo khách](../asserts/orders_eda.png)
 
+Trong biểu đồ, điểm tròn là đơn nằm trong khoảng IQR mở rộng, điểm hình thoi là ngoại lệ. CSV smoke có cả đơn 0 VND và đơn 900000 VND nằm ngoài khoảng. Cả hai vẫn hợp lệ theo quy tắc làm sạch. [CSV smoke](../data/smoke/orders.csv)
+
+## Chạy lại và quản lý tệp đầu ra
+
+`python -m src.eda_orders --preview` xem thống kê mà không ghi tệp. `python -m src.eda_orders --output-dir verify-a09` tạo ba tệp dữ liệu và ảnh trong một thư mục thử. Chỉ dùng `--overwrite` khi muốn cập nhật tệp đích đã có. Phân tích trên Streamlit không ghi lên đĩa. [Hướng dẫn dùng YAML để thử thay đổi](../README.md#thử-thay-đổi-cấu-hình)
+
 ## Lợi nhuận và ngân sách ưu đãi
 
 C02 dẫn đầu về doanh thu trong mẫu. Để tính lợi nhuận theo đơn và khách hàng, cần giá vốn theo SKU, số lượng, chiết khấu thực tế, phí vận chuyển và trợ giá, phí thanh toán, giá trị hoàn trả và cách phân bổ chi phí chung nếu dùng lợi nhuận ròng.

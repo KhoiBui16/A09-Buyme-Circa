@@ -28,8 +28,8 @@ def test_checkout_samples(module: str, version: str, use_stdin: bool) -> None:
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
     assert json.loads(result.stdout) == [
-        {"id": order_id, "automatic_discount": 0, "voucher_discount": 0, "shipping": 30_000, "total": total}
-        for order_id, total in [("S1", 30_000), ("S2", 30_001), ("S3", 609_999)]
+        {"id": order_id, "automatic_discount": 0, "voucher_discount": 0, "shipping": 30000, "total": total}
+        for order_id, total in [("S1", 30000), ("S2", 30001), ("S3", 609999)]
     ]
 
 
@@ -42,7 +42,7 @@ def test_v2_stdin_with_mixed_orders() -> None:
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == [
         {"id": "bad", "error": "INVALID_INPUT"},
-        {"id": "good", "automatic_discount": 69_600, "voucher_discount": 0, "shipping": 0, "total": 1_100_400},
+        {"id": "good", "automatic_discount": 69600, "voucher_discount": 0, "shipping": 0, "total": 1100400},
     ]
 
 
@@ -51,6 +51,64 @@ def test_malformed_top_level_gets_stderr_and_nonzero_exit() -> None:
     assert result.returncode == 2
     assert result.stdout == ""
     assert result.stderr.startswith("INVALID_JSON_INPUT:")
+
+
+def test_checkout_cli_loads_selected_config_and_accepts_txt(tmp_path: Path) -> None:
+    config = tmp_path / "rules.yaml"
+    document = (ROOT / "config.yaml").read_text(encoding="utf-8")
+    config.write_text(document.replace("discount_cap: 110000", "discount_cap: 90000"), encoding="utf-8")
+    source = ROOT / "data" / "smoke" / "v2.txt"
+    result = run_cli("src.checkout_v2", str(source), "--config", str(config))
+    assert result.returncode == 0, result.stderr
+    assert next(row for row in json.loads(result.stdout) if row["id"] == "V2-CAP")["total"] == 1109999
+
+    config.write_text(document.replace("110000", "110_000"), encoding="utf-8")
+    rejected = run_cli("src.checkout_v2", str(source), "--config", str(config))
+    assert rejected.returncode == 2
+    assert rejected.stdout == ""
+    assert rejected.stderr.startswith("INVALID_CONFIG:")
+
+
+def test_eda_temp_export_preview_and_explicit_overwrite(tmp_path: Path) -> None:
+    config = tmp_path / "rules.yaml"
+    document = (ROOT / "config.yaml").read_text(encoding="utf-8")
+    config.write_text(document.replace("USD: 24900", "USD: 25000"), encoding="utf-8")
+    source = ROOT / "data" / "smoke" / "orders.csv"
+    output = tmp_path / "trial"
+    args = (str(source), "--config", str(config), "--output-dir", str(output))
+
+    preview = run_cli("src.eda_orders", *args, "--preview")
+    assert preview.returncode == 0, preview.stderr
+    assert json.loads(preview.stdout)["revenue_summary"]["revenue_vnd"] == 1089000
+    assert not output.exists()
+
+    output.mkdir()
+    preserved = output / "summary.json"
+    preserved.write_text("prior result", encoding="utf-8")
+    blocked = run_cli("src.eda_orders", *args)
+    assert blocked.returncode == 2
+    assert "OUTPUT_ERROR:" in blocked.stderr
+    assert preserved.read_text(encoding="utf-8") == "prior result"
+    assert set(output.iterdir()) == {preserved}
+
+    overwritten = run_cli("src.eda_orders", *args, "--overwrite")
+    assert overwritten.returncode == 0, overwritten.stderr
+    assert json.loads(preserved.read_text(encoding="utf-8"))["revenue_vnd"] == 1089000
+    assert {path.name for path in output.iterdir()} == {
+        "clean.csv", "excluded.csv", "summary.json", "orders_eda.png",
+    }
+
+
+def test_eda_refuses_to_overwrite_its_input_even_with_overwrite_flag(tmp_path: Path) -> None:
+    source = tmp_path / "input.csv"
+    original = (ROOT / "data" / "smoke" / "orders.csv").read_bytes()
+    source.write_bytes(original)
+    output = tmp_path / "trial"
+    result = run_cli("src.eda_orders", str(source), "--output-dir", str(output), "--figure", str(source), "--overwrite")
+    assert result.returncode == 2
+    assert "OUTPUT_ERROR:" in result.stderr
+    assert source.read_bytes() == original
+    assert not output.exists()
 
 
 def test_csv_export_matches_independent_sqlite_audit(tmp_path: Path) -> None:
@@ -106,7 +164,7 @@ def test_csv_export_matches_independent_sqlite_audit(tmp_path: Path) -> None:
         "revenue_vnd": summary_from_sql[1],
         "revenue_by_customer": by_customer,
     }
-    assert summary_from_sql == (20, 9_822_100)
+    assert summary_from_sql == (20, 9822100)
     assert len(clean_from_sql) + len(excluded_from_sql) == len(source_rows)
     for name in ("clean.csv", "excluded.csv", "summary.json"):
         committed = (ROOT / "outputs" / name).read_text(encoding="utf-8")

@@ -4,9 +4,13 @@ from io import StringIO
 
 import pytest
 
-from src.eda_orders import CleanOrder, audit_orders, profile_orders, read_orders_csv, revenue_distribution, summarize_revenue
+from src.audit.clean import CleanOrder, audit_orders, parse_amount, summarize_revenue
+from src.audit.csv_io import read_orders_csv
+from src.audit.stats import profile_orders, revenue_distribution
+from src.config import AuditRules
 
 HEADER = "order_id,customer_id,status,amount,currency\n"
+RULES = AuditRules("COMPLETED", 24900)
 
 
 def test_all_reasons_in_priority_order_and_zero_preserved() -> None:
@@ -21,7 +25,7 @@ def test_all_reasons_in_priority_order_and_zero_preserved() -> None:
         + "usd,C6,COMPLETED,29,USD\n"
         + "decimal,C7,COMPLETED,2.5,VND\n"
     ))
-    clean, excluded = audit_orders(orders)
+    clean, excluded = audit_orders(orders, RULES)
     assert [(order.row, order.order_id, order.reason) for order in excluded] == [
         (2, "first", "STATUS"),
         (3, "first", "DUPLICATE"),
@@ -31,16 +35,16 @@ def test_all_reasons_in_priority_order_and_zero_preserved() -> None:
         (9, "decimal", "MISSING_AMOUNT"),
     ]
     assert summarize_revenue(clean) == {
-        "valid_orders": 2, "revenue_vnd": 722_100, "revenue_by_customer": {"C5": 0, "C6": 722_100},
+        "valid_orders": 2, "revenue_vnd": 722100, "revenue_by_customer": {"C5": 0, "C6": 722100},
     }
-    profile = profile_orders(orders, clean, excluded)
+    profile = profile_orders(orders, clean, excluded, RULES)
     assert profile["raw_missing_amount_rows"] == [2, 4]
     assert profile["raw_non_integer_amount_rows"] == [9]
 
 
 def test_physical_row_number_after_multiline_field() -> None:
     orders = read_orders_csv(StringIO(HEADER + 'A,"C\n1",COMPLETED,0,VND\nB,C2,COMPLETED,,VND\n'))
-    clean, excluded = audit_orders(orders)
+    clean, excluded = audit_orders(orders, RULES)
     assert clean[0].row == 2
     assert excluded[0].row == 4
 
@@ -52,7 +56,7 @@ def test_reject_wrong_csv_structure(csv_text: str) -> None:
 
 
 def test_empty_input_and_outliers() -> None:
-    assert audit_orders(read_orders_csv(StringIO(HEADER))) == ([], [])
+    assert audit_orders(read_orders_csv(StringIO(HEADER)), RULES) == ([], [])
     assert summarize_revenue([]) == {"valid_orders": 0, "revenue_vnd": 0, "revenue_by_customer": {}}
     assert revenue_distribution([]) is None
 
@@ -61,3 +65,8 @@ def test_empty_input_and_outliers() -> None:
     assert distribution is not None
     assert distribution.median == 1
     assert distribution.outliers == [clean[-1]]
+
+
+@pytest.mark.parametrize("amount", ["", "  ", "110_000", "110,000", "10.0", "1e2"])
+def test_amount_rejects_non_integer_notation(amount: str) -> None:
+    assert parse_amount(amount) is None

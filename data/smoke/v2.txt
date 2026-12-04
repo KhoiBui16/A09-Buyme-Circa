@@ -1,0 +1,10 @@
+[
+  {"id":"V2-INELIGIBLE","subtotal":1170000,"eligible":0,"shipping":30000},
+  {"id":"V2-THRESHOLD","subtotal":1000000,"eligible":580000,"shipping":30000},
+  {"id":"V2-ROUND","subtotal":1170000,"eligible":580001,"shipping":30000},
+  {"id":"V2-CAP","subtotal":1169999,"eligible":950000,"shipping":30000},
+  {"id":"V2-BAD-RANGE","subtotal":500000,"eligible":500001,"shipping":30000},
+  {"id":"V2-BAD-FLOAT","subtotal":1170000,"eligible":580001.0,"shipping":30000},
+  {"id":"V2-MISSING","subtotal":100000,"shipping":30000},
+  {"id":"V2-EQUAL","subtotal":1170000,"eligible":1170000,"shipping":30000}
+]

@@ -1,0 +1,17 @@
+[browser]
+gatherUsageStats = false
+
+[theme]
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#08786f"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#edf4f8"
+textColor = "#162840"
+
+[theme.dark]
+primaryColor = "#6adacf"
+backgroundColor = "#101a28"
+secondaryBackgroundColor = "#192637"
+textColor = "#eff5fa"
